@@ -1,6 +1,7 @@
 // Testa o contrato Apple fora dos hooks: stub Android, Proxy do
 // AppleWalletModule no iOS e o entrypoint de testes (controle do mock nativo).
 import { AppleWalletErrorCode } from '../enums/apple-wallet.enum';
+import type { AppleWalletLaunchURLEvent } from '../index';
 import {
   mockApplePasses,
   mockAppleRemotePasses,
@@ -105,9 +106,31 @@ describe('AppleWalletModule on Android (stub)', () => {
       AppleWalletModule.onProvisioningCertificates(jest.fn()),
       AppleWalletModule.onProvisioningResult(jest.fn()),
       AppleWalletModule.onLog(jest.fn()),
+      AppleWalletModule.onLaunchURLReceived(jest.fn()),
     ].forEach((subscription) => {
       expect(() => subscription.remove()).not.toThrow();
     });
+  });
+
+  it('never turns on the launch URL listener', async () => {
+    const { AppleWalletModule } = load<Bridge>('../NativeBuildersWallet');
+
+    await expect(AppleWalletModule.setLaunchURLListener()).resolves.toBe(false);
+    await expect(AppleWalletModule.removeLaunchURLListener()).resolves.toBe(
+      false,
+    );
+  });
+
+  it('exports the launch URL hook and event type from the package root', () => {
+    const main = load<typeof import('../index')>('../index');
+    // O tipo é checado pelo `typecheck`: se sair da raiz, o import quebra.
+    const event: AppleWalletLaunchURLEvent = {
+      url: 'app://launch?serialNumber=S1',
+      parameters: [{ key: 'serialNumber', value: 'S1' }],
+    };
+
+    expect(typeof main.useAppleWalletLaunchURLListener).toBe('function');
+    expect(event.parameters).toHaveLength(1);
   });
 });
 

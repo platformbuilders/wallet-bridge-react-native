@@ -1,13 +1,15 @@
 // Tela Apple Wallet do example, separada por fluxo: Push (In-App
 // Provisioning), Verificação (In-App Verification) e Passes. O example liga
 // APPLE_WALLET_USE_MOCK no Info.plist, então em build Debug a lib usa o mock
-// nativo; o painel de mock troca o cenário e a implementação.
+// nativo; o painel de mock troca o cenário e a implementação. O card "App to
+// app" mostra o link com que a Wallet abriu o example.
 import { useEffect, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import {
   AppleWalletModule,
   useAppleWalletLogListener,
 } from '@platformbuilders/wallet-bridge-react-native';
+import { AppToAppCard } from './apple/AppToAppCard';
 import { MockPanel } from './apple/MockPanel';
 import { PassesList } from './apple/PassesList';
 import { PushFlow } from './apple/PushFlow';
@@ -16,13 +18,6 @@ import { Card, Chips, Row, styles as ui } from './apple/ui';
 
 const FLOWS = ['Push', 'Verificação', 'Passes'] as const;
 type Flow = (typeof FLOWS)[number];
-
-/** DPANID de `<scheme>://apple-wallet/verify?deviceAccountIdentifier=...`. */
-const verifyTarget = (url: string | null | undefined): string | null => {
-  if (!url?.includes('apple-wallet/verify')) return null;
-  const match = /[?&]deviceAccountIdentifier=([^&]+)/.exec(url);
-  return match?.[1] ? decodeURIComponent(match[1]) : null;
-};
 
 export function AppleWalletExample(): React.JSX.Element {
   const [flow, setFlow] = useState<Flow>('Push');
@@ -45,26 +40,12 @@ export function AppleWalletExample(): React.JSX.Element {
     void loadEnvironment();
   }, []);
 
-  // In-App Verification: a "Wallet" (app mock) abre o example pela URL.
-  useEffect(() => {
-    const open = (url: string | null | undefined) => {
-      const dpan = verifyTarget(url);
-      if (!dpan) return;
-      setVerifyDpan(dpan);
-      setFlow('Verificação');
-    };
-    const openInitialURL = async () => open(await Linking.getInitialURL());
-    void openInitialURL();
-    const subscription = Linking.addEventListener('url', ({ url }) =>
-      open(url),
-    );
-    return () => subscription.remove();
-  }, []);
-
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Apple Wallet</Text>
       <Row label="getEnvironment()" value={environment} />
+
+      <AppToAppCard onLog={addLog} />
 
       <MockPanel onChange={refreshPasses} />
 

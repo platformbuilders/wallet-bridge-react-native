@@ -28,6 +28,11 @@ static const NSInteger AWResultEventsLimit = 16;
 @property (nonatomic, strong) AWEventBuffer *logEvents;
 @property (nonatomic, strong) AWEventBuffer *certificatesEvents;
 @property (nonatomic, strong) AWEventBuffer *resultEvents;
+/// Link da Wallet: o JS ligou `setLaunchURLListener` e o emitter está pronto.
+/// O link pendente vive no AppleWalletLaunchURLProcessor (estático), porque o
+/// app delegate o recebe antes de este módulo existir.
+@property (nonatomic, assign) BOOL launchURLListening;
+@property (nonatomic, assign) BOOL emitterReady;
 @end
 
 @implementation AppleWallet
@@ -59,6 +64,8 @@ static const NSInteger AWResultEventsLimit = 16;
 
 - (void)dealloc {
   [[NSNotificationCenter defaultCenter] removeObserver:self];
+  // O sink do link não precisa sair aqui: o processor guarda o dono fraco e,
+  // sem dono, volta a guardar o link como pendente.
 }
 
 - (void)providerDidChange:(NSNotification *)notification {
@@ -98,6 +105,19 @@ static const NSInteger AWResultEventsLimit = 16;
   [self.resultEvents attach:^(NSDictionary *body) {
     [weakSelf emitOnProvisioningResult:body];
   }];
+  self.emitterReady = YES;
+  [self attachLaunchURLSinkIfReady];
+}
+
+/// Só entrega o link com o listener ligado e o emitter pronto: chamar o
+/// emitter antes disso derruba o app.
+- (void)attachLaunchURLSinkIfReady {
+  if (!self.launchURLListening || !self.emitterReady) return;
+  __weak AppleWallet *weakSelf = self;
+  [AppleWalletLaunchURLProcessor attachSinkWithOwner:self
+                                                sink:^(NSDictionary *body) {
+                                                  [weakSelf emitOnLaunchURLReceived:body];
+                                                }];
 }
 
 #pragma mark - AppleWalletProviderDelegate
@@ -237,6 +257,21 @@ static NSArray<NSDictionary *> *AWPassesToArray(NSArray<AWPaymentPass *> *passes
 
 - (void)removeLogListener:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
   self.logEvents.enabled = NO;
+  resolve(@(YES));
+}
+
+#pragma mark - Link da Wallet
+
+- (void)setLaunchURLListener:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
+  self.launchURLListening = YES;
+  [self attachLaunchURLSinkIfReady];
+  resolve(@(YES));
+}
+
+- (void)removeLaunchURLListener:(RCTPromiseResolveBlock)resolve
+                         reject:(RCTPromiseRejectBlock)reject {
+  self.launchURLListening = NO;
+  [AppleWalletLaunchURLProcessor detachSinkWithOwner:self];
   resolve(@(YES));
 }
 

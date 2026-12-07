@@ -23,6 +23,28 @@ export type AppleWalletLogEvent = {
   message: string;
 };
 
+/** Um parâmetro da query do link, como veio (decodificado). */
+export interface AppleWalletLaunchURLParameter {
+  key: string;
+  value: string;
+}
+
+/**
+ * Link com que a Apple Wallet abriu o app (`appLaunchURL` do pass). A lib não
+ * interpreta os parâmetros: a Apple manda `serialNumber`, `passTypeIdentifier`
+ * e `action` "including, but not limited to", e eles variam por região e
+ * versão do iOS.
+ */
+export interface AppleWalletLaunchURLEvent {
+  /** URL como chegou, para log e para formatos que a Apple não documenta. */
+  url: string;
+  /**
+   * Parâmetros da query, na ordem. Chave repetida aparece repetida, valor
+   * ausente vem como `""`. Vazio no verso do pass (só o `appLaunchURL`).
+   */
+  parameters: AppleWalletLaunchURLParameter[];
+}
+
 export type AppleWalletConstants = {
   PROVISIONING_ENTITLEMENT: string;
   APPLE_LEAF_CERT_OID: string;
@@ -204,5 +226,21 @@ export interface AppleWalletSpec {
   /** Assina os logs de diagnóstico (só emitidos em build Debug). */
   onLog(
     listener: (event: AppleWalletLogEvent) => void,
+  ): AppleWalletSubscription;
+
+  // --- Link da Wallet (In-App Verification) -------------------------------
+
+  /**
+   * Liga a entrega de `onLaunchURLReceived` e entrega o link pendente (o do
+   * cold start, ou o último que chegou com o listener desligado), uma vez só.
+   * O link vem do `AppleWalletLaunchURLProcessor`, que o app chama no app
+   * delegate.
+   */
+  setLaunchURLListener(): Promise<boolean>;
+  removeLaunchURLListener(): Promise<boolean>;
+
+  /** Links da Wallet que casaram com `AppleWalletLaunchURLPrefixes`. */
+  onLaunchURLReceived(
+    listener: (event: AppleWalletLaunchURLEvent) => void,
   ): AppleWalletSubscription;
 }

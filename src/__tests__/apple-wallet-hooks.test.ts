@@ -38,6 +38,8 @@ const { useAppleWalletListener } =
   require('../hooks/useAppleWalletListener') as typeof import('../hooks/useAppleWalletListener');
 const { useAppleWalletLogListener } =
   require('../hooks/useAppleWalletLogListener') as typeof import('../hooks/useAppleWalletLogListener');
+const { useAppleWalletLaunchURLListener } =
+  require('../hooks/useAppleWalletLaunchURLListener') as typeof import('../hooks/useAppleWalletLaunchURLListener');
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -182,5 +184,91 @@ describe('useAppleWalletLogListener', () => {
     render(() => useAppleWalletLogListener(jest.fn(), { enabled: false }));
     expect(mockEffects[0]?.()).toBeUndefined();
     expect(mockAppleWalletModule.setLogListener).not.toHaveBeenCalled();
+  });
+});
+
+describe('useAppleWalletLaunchURLListener', () => {
+  const launchEvent = {
+    url: 'builderswalletexample://wallet-launch?serialNumber=S1',
+    parameters: [{ key: 'serialNumber', value: 'S1' }],
+  };
+
+  it('subscribes before enabling the native listener and disables it on cleanup', async () => {
+    const order: string[] = [];
+    mockAppleWalletModule.onLaunchURLReceived.mockImplementationOnce(() => {
+      order.push('onLaunchURLReceived');
+      return { remove: jest.fn(() => order.push('remove')) };
+    });
+    mockAppleWalletModule.setLaunchURLListener.mockImplementationOnce(
+      async () => {
+        order.push('setLaunchURLListener');
+        return true;
+      },
+    );
+    mockAppleWalletModule.removeLaunchURLListener.mockImplementationOnce(
+      async () => {
+        order.push('removeLaunchURLListener');
+        return true;
+      },
+    );
+
+    render(() => useAppleWalletLaunchURLListener(jest.fn()));
+    const cleanup = mockEffects[0]?.();
+    await flush();
+    cleanup?.();
+
+    expect(order).toEqual([
+      'onLaunchURLReceived',
+      'setLaunchURLListener',
+      'remove',
+      'removeLaunchURLListener',
+    ]);
+  });
+
+  it('always calls the latest callback', () => {
+    const first = jest.fn();
+    const latest = jest.fn();
+
+    render(() => useAppleWalletLaunchURLListener(first));
+    mockEffects[0]?.();
+    render(() => useAppleWalletLaunchURLListener(latest));
+    lastListener(mockAppleWalletModule.onLaunchURLReceived)(launchEvent);
+
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledWith(launchEvent);
+  });
+
+  it('flags the pending link check while the native listener starts', async () => {
+    render(() => useAppleWalletLaunchURLListener(jest.fn()));
+    mockEffects[0]?.();
+    await flush();
+
+    expect(mockSetters[0]?.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('clears the pending link flag when the native listener rejects', async () => {
+    mockAppleWalletModule.setLaunchURLListener.mockRejectedValueOnce(
+      new Error('native failure'),
+    );
+
+    render(() => useAppleWalletLaunchURLListener(jest.fn()));
+    mockEffects[0]?.();
+    await flush();
+
+    expect(mockSetters[0]).toHaveBeenLastCalledWith(false);
+  });
+
+  it('does nothing when disabled or outside iOS', () => {
+    render(() =>
+      useAppleWalletLaunchURLListener(jest.fn(), { enabled: false }),
+    );
+    expect(mockEffects[0]?.()).toBeUndefined();
+
+    mockReactNative.Platform.OS = 'android';
+    render(() => useAppleWalletLaunchURLListener(jest.fn()));
+    expect(mockEffects[1]?.()).toBeUndefined();
+
+    expect(mockAppleWalletModule.onLaunchURLReceived).not.toHaveBeenCalled();
+    expect(mockAppleWalletModule.setLaunchURLListener).not.toHaveBeenCalled();
   });
 });

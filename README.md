@@ -330,10 +330,99 @@ const remotePasses = await AppleWalletModule.listRemotePasses(); // remoteSecure
 const watchPaired = await AppleWalletModule.isWatchPaired();
 
 // In-App Verification: Wallet opens the app through the pass appLaunchURL
-// (handled by the app with Linking). After ID&V, get the activation data from
+// (see "Wallet launch URL" below). After ID&V, get the activation data from
 // the issuer and activate the pass on that device:
 await AppleWalletModule.activatePass(deviceAccountIdentifier, activationData);
 ```
+
+#### Wallet launch URL (In-App Verification)
+
+When a card is pending verification, Wallet opens the issuer app through the pass `appLaunchURL`. From the front of the pass, the parameters come in the same URL ("including, but not limited to" `serialNumber`, `passTypeIdentifier` and `action`; they vary by region and iOS version). From the back of the pass, only the `appLaunchURL` arrives. The link may come without `//` (`app:parameters`).
+
+The library forwards that link to JS, as `WalletIntentProcessor` does with the Google and Samsung intents on Android:
+
+1. Declare the prefixes of your `appLaunchURL` in the app `Info.plist`. Only URLs that start with one of them are forwarded; without the key nothing is. A prefix matches the URL with and without `//`, the scheme is compared case-insensitively, and the prefix must end at `?`, `/`, `#` or the end of the URL (`app://launch` does not match `app://launchother`).
+
+```xml
+<!-- ios/<App>/Info.plist. Use your own appLaunchURL. -->
+<key>AppleWalletLaunchURLPrefixes</key>
+<array>
+  <string>myapp://launch</string>
+</array>
+```
+
+2. Call the processor from the app delegate, in both places iOS hands the URL over. It does not consume the URL: keep passing it to React Native.
+
+```swift
+import wallet_bridge_react_native
+
+// application(_:didFinishLaunchingWithOptions:): the app was closed (cold start)
+if let url = launchOptions?[.url] as? URL {
+  AppleWalletLaunchURLProcessor.process(url)
+}
+
+// application(_:open:options:): the app was running
+AppleWalletLaunchURLProcessor.process(url) // true when it matched a prefix
+return RCTLinkingManager.application(app, open: url, options: options)
+```
+
+In an Expo app there is no app delegate to edit: make the same calls from an `ExpoAppDelegateSubscriber` in a local Expo module.
+
+```swift
+// modules/<module>/ios/LaunchURLAppDelegateSubscriber.swift
+import ExpoModulesCore
+import wallet_bridge_react_native
+
+public final class LaunchURLAppDelegateSubscriber: ExpoAppDelegateSubscriber {
+  // Cold start: the app was closed.
+  public func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+  ) -> Bool {
+    if let url = launchOptions?[.url] as? URL {
+      AppleWalletLaunchURLProcessor.process(url)
+    }
+    return true
+  }
+
+  // The app was running. Return false so Expo keeps handing the URL to React Native.
+  public func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    AppleWalletLaunchURLProcessor.process(url)
+    return false
+  }
+}
+```
+
+Register the subscriber in the module's `expo-module.config.json`:
+
+```json
+{
+  "platforms": ["apple"],
+  "apple": {
+    "appDelegateSubscribers": ["LaunchURLAppDelegateSubscriber"]
+  }
+}
+```
+
+3. Listen in JS, at the root of the app:
+
+```typescript
+import { useAppleWalletLaunchURLListener } from '@platformbuilders/wallet-bridge-react-native';
+
+const { isCheckingPendingData } = useAppleWalletLaunchURLListener((event) => {
+  // event.url: the URL as it arrived
+  // event.parameters: [{ key, value }] in query order, decoded; repeated keys
+  // stay repeated, a key without value comes as ''. Empty from the back of the pass.
+});
+```
+
+The hook subscribes before it calls `setLaunchURLListener()`, which delivers the pending link once: the one from the cold start, or the last one that arrived while the listener was off (only the last is kept). On cleanup it removes the subscription and calls `removeLaunchURLListener()`. It is a no-op outside iOS and with `{ enabled: false }`.
+
+The library does not read the parameters, and it cannot tell who opened the app: iOS sets `sourceApplication` to `nil` when the caller belongs to another developer team, as Wallet does. There is no equivalent of `isValidCallingPackage`.
 
 #### API
 
@@ -348,8 +437,9 @@ await AppleWalletModule.activatePass(deviceAccountIdentifier, activationData);
 | `listRemotePasses()` | `Promise<ApplePaymentPass[]>` | `remoteSecureElementPasses` (paired devices) |
 | `isWatchPaired()` | `Promise<boolean>` | `WCSession.isPaired`; waits for the session to activate (async), `false` after ~2 s without activation |
 | `activatePass(dpanId, activationData)` | `Promise<boolean>` | In-App Verification |
+| `setLaunchURLListener()` / `removeLaunchURLListener()` | `Promise<boolean>` | Wallet launch URL; or `useAppleWalletLaunchURLListener` |
 | `openWallet()` / `getEnvironment()` | | |
-| `onProvisioningCertificates` / `onProvisioningResult` / `onLog` | subscription | or `useAppleWalletListener` / `useAppleWalletLogListener` |
+| `onProvisioningCertificates` / `onProvisioningResult` / `onLog` / `onLaunchURLReceived` | subscription | or `useAppleWalletListener` / `useAppleWalletLogListener` / `useAppleWalletLaunchURLListener` |
 
 Errors carry `code` from `AppleWalletErrorCode` (`ENTITLEMENT_MISSING`, `NO_SECURE_ELEMENT`, `ALREADY_IN_PROGRESS`, `NOT_IN_PROGRESS`, `INVALID_CONFIGURATION`, `INVALID_SECURE_PAYLOAD`, `USER_CANCELED`, `PASS_NOT_FOUND`, `ACTIVATION_FAILED`, ...).
 
@@ -397,8 +487,8 @@ Scenarios: `HAPPY_PUSH`, `PHONE_AND_WATCH`, `MIXED_DEVICE_STATES`, `MULTIPLE_PEN
 
 #### Example app and Wallet mock app
 
-- `yarn build:app-example:ios` runs the example; the Apple screen has Push, Verification and Passes flows and the mock panel.
-- `yarn build:apple-wallet-mock` builds the Wallet mock app on the booted Simulator. It opens `builderswalletexample://apple-wallet/verify?deviceAccountIdentifier=<DPANID>` as the Wallet would through the pass `appLaunchURL`. Set `APPLE_WALLET_MOCK_TARGET_SCHEME` to target another app.
+- `yarn build:app-example:ios` runs the example; the Apple screen has the "App to app" card (the last Wallet launch URL and an "Open Apple Wallet" button), the Push, Verification and Passes flows and the mock panel. The example declares the prefix `builderswalletexample://wallet-launch`, so `xcrun simctl openurl booted "builderswalletexample://wallet-launch?serialNumber=S1"` shows up in the card.
+- `yarn build:apple-wallet-mock` builds the Wallet mock app on the booted Simulator. It still opens the old link format, `builderswalletexample://apple-wallet/verify?deviceAccountIdentifier=<DPANID>`, which does not match the example prefix. Set `APPLE_WALLET_MOCK_TARGET_SCHEME` to target another app.
 
 ### App2App (Manual Provisioning)
 
