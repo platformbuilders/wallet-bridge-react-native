@@ -542,6 +542,9 @@ The Wallet mock app screen:
 - **Target pass:** presets with the fixed ids of the pending passes of `MULTIPLE_PENDING` (card 1 iPhone, card 2 iPhone, card 2 Apple Watch) and `MIXED_DEVICE_STATES` (card 1 Apple Watch), from the table above, with the mock `passTypeIdentifier`. The target app must be in the same scenario. For a pass added by a push, copy its `serialNumber` from the example passes list and paste it.
 - **Free link ("Link livre"):** opens the text exactly as typed.
 - The preview at the bottom shows the exact URL, and after opening, the result: "Abriu." or "Nenhum app com esse scheme.".
+- **Saved destinations ("Destinos salvos"):** "Salvar destino atual…" saves the scheme, host and path on the screen under a name (saving an existing name replaces its destination). Tap a destination to use it; swipe to delete it. None come preinstalled: type each `appLaunchURL` on the screen.
+- **History ("Histórico"):** the last 10 links opened, newest first. Tap one to open it again, exactly as it was sent; a link sent again moves to the top.
+- The screen state (destination, front or back, format, parameters, extras and free link), the saved destinations and the history stay on the device (`UserDefaults`) and come back when the Wallet mock app opens again.
 
 The link no longer carries `deviceAccountIdentifier`; add it as an extra parameter if your app needs it. With the defaults, a front-of-the-pass link looks like `builderswalletexample://wallet-launch?serialNumber=FAKE_SERIAL_MULTIPLE_PENDING_1_LOCAL&passTypeIdentifier=pass.com.builders.wallet.mock&action=verify`.
 

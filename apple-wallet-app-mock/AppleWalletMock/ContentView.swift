@@ -9,13 +9,15 @@
 // O destino é o `appLaunchURL` do pass. O valor do gerador é só o padrão: a
 // pessoa troca scheme, host e path na tela, sem build novo. Os presets apontam
 // para os passes pendentes que o mock nativo da lib semeia (PassPresets.swift).
+// Destinos salvos, histórico e o último estado da tela ficam no aparelho
+// (MockStore.swift).
 
 import SwiftUI
 import UIKit
 
 struct ContentView: View {
 
-    @State private var link = LaunchLink(
+    @StateObject private var store = MockStore(initialScreen: ScreenState(link: LaunchLink(
         scheme: Self.infoValue("TargetURLScheme"),
         host: Self.infoValue("TargetURLHost"),
         path: Self.infoValue("TargetURLPath"),
@@ -24,15 +26,17 @@ struct ContentView: View {
             LinkParameter(key: WalletParameter.passTypeIdentifier, value: PassPresets.passTypeIdentifier),
             LinkParameter(key: WalletParameter.action, value: "verify"),
         ]
-    )
-    @State private var isFreeText = false
-    @State private var freeText = ""
+    )))
     @State private var status: String?
+    @State private var isNamingDestination = false
+    @State private var destinationName = ""
+
+    private var link: LaunchLink { store.screen.link }
 
     /// Link que será aberto: o montado ou o texto do "link livre", como foi digitado.
     private var urlString: String? {
-        if isFreeText {
-            return freeText.isEmpty ? nil : freeText
+        if store.screen.isFreeText {
+            return store.screen.freeText.isEmpty ? nil : store.screen.freeText
         }
         return link.urlString
     }
@@ -49,18 +53,19 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Toggle("Link livre", isOn: $isFreeText)
+                    Toggle("Link livre", isOn: $store.screen.isFreeText)
                 } footer: {
                     Text("Abre o texto exatamente como foi digitado.")
                 }
 
-                if isFreeText {
+                if store.screen.isFreeText {
                     Section("Link livre") {
-                        TextField("app://host/path?chave=valor", text: $freeText, axis: .vertical)
+                        TextField("app://host/path?chave=valor", text: $store.screen.freeText, axis: .vertical)
                             .technicalInput()
                     }
                 } else {
                     destinationSection
+                    savedDestinationsSection
                     linkSection
                     if link.side == .front {
                         walletParametersSection
@@ -68,9 +73,18 @@ struct ContentView: View {
                         extrasSection
                     }
                 }
+
+                historySection
             }
             .safeAreaInset(edge: .bottom) { openBar }
             .navigationTitle("Wallet Mock")
+            .alert("Salvar destino", isPresented: $isNamingDestination) {
+                TextField("nome", text: $destinationName)
+                Button("Salvar") { store.saveDestination(named: destinationName) }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Um nome que já existe tem o destino trocado.")
+            }
         }
     }
 
@@ -78,9 +92,9 @@ struct ContentView: View {
 
     private var destinationSection: some View {
         Section {
-            LabeledField(label: "scheme", text: $link.scheme)
-            LabeledField(label: "host", text: $link.host)
-            LabeledField(label: "path", text: $link.path)
+            LabeledField(label: "scheme", text: $store.screen.link.scheme)
+            LabeledField(label: "host", text: $store.screen.link.host)
+            LabeledField(label: "path", text: $store.screen.link.path)
         } header: {
             Text("Destino (appLaunchURL)")
         } footer: {
@@ -88,14 +102,48 @@ struct ContentView: View {
         }
     }
 
+    private var savedDestinationsSection: some View {
+        Section {
+            ForEach(store.destinations) { destination in
+                Button {
+                    store.useDestination(destination)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(destination.name)
+                            Text(Self.appLaunchURL(of: destination))
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        if destination.matches(link) {
+                            Image(systemName: "checkmark").foregroundStyle(.tint)
+                        }
+                    }
+                }
+                .foregroundStyle(.primary)
+            }
+            .onDelete { store.deleteDestinations(at: $0) }
+            Button("Salvar destino atual…") {
+                destinationName = store.destinations.first { $0.matches(link) }?.name ?? ""
+                isNamingDestination = true
+            }
+        } header: {
+            Text("Destinos salvos")
+        } footer: {
+            Text("Toque para usar; deslize para apagar. Ficam só neste aparelho.")
+        }
+    }
+
     private var linkSection: some View {
         Section("Link") {
-            Picker("Entrada", selection: $link.side) {
+            Picker("Entrada", selection: $store.screen.link.side) {
                 Text("Frente do pass").tag(LinkSide.front)
                 Text("Verso do pass").tag(LinkSide.back)
             }
             .pickerStyle(.segmented)
-            Picker("Formato", selection: $link.format) {
+            Picker("Formato", selection: $store.screen.link.format) {
                 Text("app://").tag(LinkFormat.hierarchical)
                 Text("app:").tag(LinkFormat.opaque)
             }
@@ -105,7 +153,7 @@ struct ContentView: View {
 
     private var walletParametersSection: some View {
         Section {
-            ForEach($link.walletParameters) { $parameter in
+            ForEach($store.screen.link.walletParameters) { $parameter in
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle(parameter.key, isOn: $parameter.isOn)
                         .font(.footnote.monospaced())
@@ -143,7 +191,7 @@ struct ContentView: View {
 
     private var extrasSection: some View {
         Section("Parâmetros extras") {
-            ForEach($link.extras) { $extra in
+            ForEach($store.screen.link.extras) { $extra in
                 HStack {
                     TextField("chave", text: $extra.key)
                     Text("=").foregroundStyle(.secondary)
@@ -151,23 +199,55 @@ struct ContentView: View {
                 }
                 .technicalInput()
             }
-            .onDelete { link.extras.remove(atOffsets: $0) }
+            .onDelete { store.screen.link.extras.remove(atOffsets: $0) }
             Button("Adicionar parâmetro") {
-                link.extras.append(LinkParameter(key: "", value: ""))
+                store.screen.link.extras.append(LinkParameter(key: "", value: ""))
             }
+        }
+    }
+
+    private var historySection: some View {
+        Section {
+            if store.history.isEmpty {
+                Text("Nenhum link enviado ainda.").foregroundStyle(.secondary)
+            }
+            ForEach(store.history) { entry in
+                Button {
+                    open(entry.url)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.url)
+                            .font(.caption.monospaced())
+                            .lineLimit(3)
+                        Text(entry.date, style: .time)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .foregroundStyle(.primary)
+            }
+            if !store.history.isEmpty {
+                Button("Limpar histórico", role: .destructive) { store.clearHistory() }
+            }
+        } header: {
+            Text("Histórico")
+        } footer: {
+            Text("Os últimos \(MockStore.historyLimit) links enviados. Toque para abrir de novo, exatamente como foi.")
         }
     }
 
     /// Prévia e botão fixos no rodapé, à vista enquanto a pessoa edita.
     private var openBar: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(urlString ?? (isFreeText ? "Digite o link." : "URL inválida: confira o scheme."))
+            Text(urlString ?? (store.screen.isFreeText ? "Digite o link." : "URL inválida: confira o scheme."))
                 .font(.footnote.monospaced())
                 .foregroundStyle(urlString == nil ? .red : .primary)
                 .textSelection(.enabled)
                 .lineLimit(4)
             HStack {
-                Button("Abrir app") { open() }
+                Button("Abrir app") {
+                    if let urlString { open(urlString) }
+                }
                     .buttonStyle(.borderedProminent)
                     .disabled(urlString == nil)
                 if let status {
@@ -205,16 +285,16 @@ struct ContentView: View {
 
     private func setWalletParameter(_ key: String, to value: String) {
         guard let index = link.walletParameters.firstIndex(where: { $0.key == key }) else { return }
-        link.walletParameters[index].value = value
-        link.walletParameters[index].isOn = true
+        store.screen.link.walletParameters[index].value = value
+        store.screen.link.walletParameters[index].isOn = true
     }
 
-    private func open() {
-        guard let urlString else { return }
+    private func open(_ urlString: String) {
         guard let url = Self.url(exactly: urlString) else {
             status = "O iOS não aceita esse texto como URL."
             return
         }
+        store.recordSent(urlString)
         UIApplication.shared.open(url) { opened in
             status = opened ? "Abriu." : "Nenhum app com esse scheme."
         }
@@ -226,6 +306,12 @@ struct ContentView: View {
             return URL(string: text, encodingInvalidCharacters: false)
         }
         return URL(string: text)
+    }
+
+    /// O `appLaunchURL` do destino, sem parâmetros, como o verso do pass abriria.
+    private static func appLaunchURL(of destination: SavedDestination) -> String {
+        let link = LaunchLink(scheme: destination.scheme, host: destination.host, path: destination.path, side: .back)
+        return link.urlString ?? "\(destination.scheme)://\(destination.host)/\(destination.path)"
     }
 
     private static func infoValue(_ key: String) -> String {

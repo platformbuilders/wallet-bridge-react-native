@@ -18,7 +18,7 @@ enum WalletParameter {
 }
 
 /// De onde a pessoa abriu o app na Wallet.
-enum LinkSide {
+enum LinkSide: String, Codable {
     /// Frente do pass: `appLaunchURL` com os parâmetros ligados.
     case front
     /// Verso do pass: só o `appLaunchURL`.
@@ -26,19 +26,20 @@ enum LinkSide {
 }
 
 /// Forma do link: `app://host/path` ou `app:host/path`.
-enum LinkFormat {
+enum LinkFormat: String, Codable {
     case hierarchical
     case opaque
 }
 
-struct LinkParameter: Identifiable {
-    let id = UUID()
+struct LinkParameter: Identifiable, Codable, Equatable {
+    var id = UUID()
     var key: String
     var value: String
     var isOn = true
 }
 
-struct LaunchLink {
+/// `Codable` para a tela voltar como estava (MockStore.swift).
+struct LaunchLink: Codable, Equatable {
     var scheme: String
     var host: String
     var path: String
