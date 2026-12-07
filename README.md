@@ -532,7 +532,7 @@ The passes a scenario seeds have fixed ids, derived from the scenario, the card 
 #### Example app and Wallet mock app
 
 - `yarn build:app-example:ios` runs the example; the Apple screen has the "App to app" card (the last Wallet launch URL and an "Open Apple Wallet" button), the Push, Verification and Passes flows and the mock panel. The example declares the prefix `builderswalletexample://wallet-launch`, so `xcrun simctl openurl booted "builderswalletexample://wallet-launch?serialNumber=S1"` shows up in the card.
-- `yarn build:apple-wallet-mock` builds the Wallet mock app on the booted Simulator. It plays the role of Wallet: it builds the link that Wallet sends to the issuer app and opens the target app with it.
+- `yarn build:apple-wallet-mock` builds the Wallet mock app on the booted Simulator, or on a connected iPhone when `APPLE_WALLET_MOCK_DEVELOPMENT_TEAM` is set (see "Wallet mock app on an iPhone" below). It plays the role of Wallet: it builds the link that Wallet sends to the issuer app and opens the target app with it.
 
 The Wallet mock app screen:
 
@@ -556,8 +556,21 @@ Generator variables (all optional):
 | `APPLE_WALLET_MOCK_TARGET_HOST` | `wallet-launch` | host of the default destination |
 | `APPLE_WALLET_MOCK_TARGET_PATH` | empty | path of the default destination |
 | `APPLE_WALLET_MOCK_BUNDLE_ID` | `com.builders.applewalletmock` | bundle id of the Wallet mock app |
+| `APPLE_WALLET_MOCK_DEVELOPMENT_TEAM` | empty | signing team; with it the app is signed and installs on an iPhone, without it the project is unsigned and runs only on the Simulator |
+
+The build script also reads `APPLE_WALLET_MOCK_DEVICE_ID` (the iPhone UDID), to pick an iPhone when more than one is connected.
 
 The Wallet mock app is a separate Xcode project and does not import the library, so the preset ids are a copy; a Jest test checks them against the native mock seed.
+
+##### Wallet mock app on an iPhone
+
+Like the Google Wallet mock goes to an Android phone through `adb`, the Wallet mock app can go to an iPhone:
+
+1. Connect the iPhone (cable or same network), with Developer Mode on, and sign in to Xcode with an account of your team.
+2. Run `APPLE_WALLET_MOCK_DEVELOPMENT_TEAM=<your team id> yarn build:apple-wallet-mock`. The project uses Xcode automatic signing, and `xcodebuild -allowProvisioningUpdates` creates the development profile. If the default bundle id is taken in your team, also set `APPLE_WALLET_MOCK_BUNDLE_ID` to one of yours.
+3. The script installs and opens the app with `xcrun devicectl`. On the first install, trust the developer in Settings > General > VPN & Device Management.
+
+The target app (the example or your app) must be installed on the same iPhone. Keep the team id and bundle id in your environment: never commit them.
 
 ### App2App (Manual Provisioning)
 

@@ -18,6 +18,8 @@
 #                                    (padrão: builderswalletexample, o example da lib)
 #   APPLE_WALLET_MOCK_TARGET_HOST    host do destino padrão (padrão: wallet-launch)
 #   APPLE_WALLET_MOCK_TARGET_PATH    path do destino padrão (padrão: vazio)
+#   APPLE_WALLET_MOCK_DEVELOPMENT_TEAM  time de assinatura, para instalar no iPhone.
+#                                       Sem ele, o projeto não assina e só roda no Simulator.
 #
 # O destino é só o valor inicial da tela: scheme, host e path mudam no app.
 
@@ -32,6 +34,7 @@ BUNDLE_ID = ENV.fetch('APPLE_WALLET_MOCK_BUNDLE_ID', 'com.builders.applewalletmo
 TARGET_SCHEME = ENV.fetch('APPLE_WALLET_MOCK_TARGET_SCHEME', 'builderswalletexample')
 TARGET_HOST = ENV.fetch('APPLE_WALLET_MOCK_TARGET_HOST', 'wallet-launch')
 TARGET_PATH = ENV.fetch('APPLE_WALLET_MOCK_TARGET_PATH', '')
+DEVELOPMENT_TEAM = ENV.fetch('APPLE_WALLET_MOCK_DEVELOPMENT_TEAM', '').strip
 # 16.0 por causa do NavigationStack. Ferramenta de dev, não é publicada.
 DEPLOYMENT_TARGET = '16.0'
 
@@ -59,15 +62,28 @@ target.build_configurations.each do |config|
     'TARGET_URL_SCHEME' => TARGET_SCHEME,
     'TARGET_URL_HOST' => TARGET_HOST,
     'TARGET_URL_PATH' => TARGET_PATH,
-    # Sem time: roda no Simulator sem assinatura. Para device, defina o time no Xcode.
-    'CODE_SIGNING_REQUIRED' => 'NO',
-    'CODE_SIGNING_ALLOWED' => 'NO',
-    'CODE_SIGN_IDENTITY' => '',
     'ENABLE_USER_SCRIPT_SANDBOXING' => 'NO'
   )
+
+  if DEVELOPMENT_TEAM.empty?
+    # Sem time: roda no Simulator sem assinatura.
+    config.build_settings.merge!(
+      'CODE_SIGNING_REQUIRED' => 'NO',
+      'CODE_SIGNING_ALLOWED' => 'NO',
+      'CODE_SIGN_IDENTITY' => ''
+    )
+  else
+    # Com time: assinatura automática do Xcode, para instalar no iPhone.
+    config.build_settings.merge!(
+      'CODE_SIGN_STYLE' => 'Automatic',
+      'DEVELOPMENT_TEAM' => DEVELOPMENT_TEAM,
+      'CODE_SIGN_IDENTITY' => 'Apple Development'
+    )
+  end
 end
 
 project.save
 
 puts "✅ Projeto gerado: #{PROJECT_PATH}"
 puts "   Target: #{TARGET_NAME} · Bundle id: #{BUNDLE_ID} · Destino padrão: #{TARGET_SCHEME}://#{TARGET_HOST}#{TARGET_PATH.empty? ? '' : "/#{TARGET_PATH.delete_prefix('/')}"}"
+puts "   Assinatura: #{DEVELOPMENT_TEAM.empty? ? 'nenhuma (só Simulator)' : 'automática, time de APPLE_WALLET_MOCK_DEVELOPMENT_TEAM (iPhone)'}"
