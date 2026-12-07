@@ -5,8 +5,9 @@
 // (In-App Verification). No aparelho real é a Wallet que faz isso, quando o
 // usuário toca em um cartão pendente de ativação.
 //
-// Ferramenta de desenvolvimento: só Simulator, sem dado real. O app alvo trata
-// a URL pelo `Linking` e chama `AppleWalletModule.activatePass`.
+// Ferramenta de desenvolvimento: só Simulator, sem dado real. O app alvo recebe
+// o link pelo `AppleWalletLaunchURLProcessor` da lib, acha o pass com
+// `findPassForLaunchURL` e chama `AppleWalletModule.activatePass`.
 
 import SwiftUI
 

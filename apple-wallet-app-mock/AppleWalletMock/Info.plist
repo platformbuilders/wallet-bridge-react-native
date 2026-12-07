@@ -26,9 +26,14 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
-	<!-- URL scheme do app alvo, vindo do gerador (APPLE_WALLET_MOCK_TARGET_SCHEME). -->
+	<!-- Destino padrão (appLaunchURL), vindo do gerador (APPLE_WALLET_MOCK_TARGET_*).
+	     Só o valor inicial: a tela troca scheme, host e path. -->
 	<key>TargetURLScheme</key>
 	<string>$(TARGET_URL_SCHEME)</string>
+	<key>TargetURLHost</key>
+	<string>$(TARGET_URL_HOST)</string>
+	<key>TargetURLPath</key>
+	<string>$(TARGET_URL_PATH)</string>
 	<!-- Sem isto, canOpenURL() devolve false para o scheme do app alvo. -->
 	<key>LSApplicationQueriesSchemes</key>
 	<array>

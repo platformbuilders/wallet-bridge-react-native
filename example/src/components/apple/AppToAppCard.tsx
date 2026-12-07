@@ -53,7 +53,7 @@ function PassLookupResult({
     return (
       <Text style={styles.muted}>
         {lookup.status === AppleLaunchURLPassStatus.NO_PASS_PARAMETERS
-          ? 'link sem pass (verso do pass)'
+          ? 'link sem serialNumber e passTypeIdentifier (como o verso do pass)'
           : 'nenhum pass da Wallet bate com o link'}
       </Text>
     );

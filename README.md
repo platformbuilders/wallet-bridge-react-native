@@ -532,7 +532,29 @@ The passes a scenario seeds have fixed ids, derived from the scenario, the card 
 #### Example app and Wallet mock app
 
 - `yarn build:app-example:ios` runs the example; the Apple screen has the "App to app" card (the last Wallet launch URL and an "Open Apple Wallet" button), the Push, Verification and Passes flows and the mock panel. The example declares the prefix `builderswalletexample://wallet-launch`, so `xcrun simctl openurl booted "builderswalletexample://wallet-launch?serialNumber=S1"` shows up in the card.
-- `yarn build:apple-wallet-mock` builds the Wallet mock app on the booted Simulator. It still opens the old link format, `builderswalletexample://apple-wallet/verify?deviceAccountIdentifier=<DPANID>`, which does not match the example prefix. Set `APPLE_WALLET_MOCK_TARGET_SCHEME` to target another app.
+- `yarn build:apple-wallet-mock` builds the Wallet mock app on the booted Simulator. It plays the role of Wallet: it builds the link that Wallet sends to the issuer app and opens the target app with it.
+
+The Wallet mock app screen:
+
+- **Destination (`appLaunchURL`):** scheme, host and path of the target app. The generator values are only the defaults; change them on the screen to open another app, without a new build.
+- **Link:** "Frente do pass" (front of the pass) adds the parameters that are on; "Verso do pass" (back of the pass) opens only the `appLaunchURL`. Format `app://host/path` or `app:host/path`.
+- **Wallet parameters:** `serialNumber`, `passTypeIdentifier` and `action` (default `verify`), each with an on/off switch. Extra key/value parameters go after them, in order. Keys and values are percent-encoded.
+- **Target pass:** presets with the fixed ids of the pending passes of `MULTIPLE_PENDING` (card 1 iPhone, card 2 iPhone, card 2 Apple Watch) and `MIXED_DEVICE_STATES` (card 1 Apple Watch), from the table above, with the mock `passTypeIdentifier`. The target app must be in the same scenario. For a pass added by a push, copy its `serialNumber` from the example passes list and paste it.
+- **Free link ("Link livre"):** opens the text exactly as typed.
+- The preview at the bottom shows the exact URL, and after opening, the result: "Abriu." or "Nenhum app com esse scheme.".
+
+The link no longer carries `deviceAccountIdentifier`; add it as an extra parameter if your app needs it. With the defaults, a front-of-the-pass link looks like `builderswalletexample://wallet-launch?serialNumber=FAKE_SERIAL_MULTIPLE_PENDING_1_LOCAL&passTypeIdentifier=pass.com.builders.wallet.mock&action=verify`.
+
+Generator variables (all optional):
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `APPLE_WALLET_MOCK_TARGET_SCHEME` | `builderswalletexample` | scheme of the default destination |
+| `APPLE_WALLET_MOCK_TARGET_HOST` | `wallet-launch` | host of the default destination |
+| `APPLE_WALLET_MOCK_TARGET_PATH` | empty | path of the default destination |
+| `APPLE_WALLET_MOCK_BUNDLE_ID` | `com.builders.applewalletmock` | bundle id of the Wallet mock app |
+
+The Wallet mock app is a separate Xcode project and does not import the library, so the preset ids are a copy; a Jest test checks them against the native mock seed.
 
 ### App2App (Manual Provisioning)
 

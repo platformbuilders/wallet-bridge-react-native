@@ -5,7 +5,9 @@
 #
 # Uso:
 #   ./scripts/build-ios-apple-wallet-mock.sh
-#   APPLE_WALLET_MOCK_TARGET_SCHEME=meuapp ./scripts/build-ios-apple-wallet-mock.sh
+#   APPLE_WALLET_MOCK_TARGET_SCHEME=meuapp APPLE_WALLET_MOCK_TARGET_HOST=launch ./scripts/build-ios-apple-wallet-mock.sh
+#
+# O destino do gerador é só o padrão da tela: scheme, host e path mudam no app.
 
 set -e
 set -o pipefail
@@ -63,4 +65,4 @@ echo "✅ apple-wallet-app-mock instalado."
 echo ""
 echo "💡 Mesmo fluxo pela CLI:"
 echo "   xcrun simctl openurl $DEVICE_ID \\"
-echo "     \"builderswalletexample://apple-wallet/verify?deviceAccountIdentifier=<DPANID>\""
+echo "     \"builderswalletexample://wallet-launch?serialNumber=<SERIAL>&passTypeIdentifier=<TYPE>&action=verify\""

@@ -14,8 +14,12 @@
 #
 # Variáveis (opcionais):
 #   APPLE_WALLET_MOCK_BUNDLE_ID   bundle id do app mock (padrão: com.builders.applewalletmock)
-#   APPLE_WALLET_MOCK_TARGET_SCHEME  URL scheme do app que a "Wallet" abre
+#   APPLE_WALLET_MOCK_TARGET_SCHEME  scheme do destino padrão, o app que a "Wallet" abre
 #                                    (padrão: builderswalletexample, o example da lib)
+#   APPLE_WALLET_MOCK_TARGET_HOST    host do destino padrão (padrão: wallet-launch)
+#   APPLE_WALLET_MOCK_TARGET_PATH    path do destino padrão (padrão: vazio)
+#
+# O destino é só o valor inicial da tela: scheme, host e path mudam no app.
 
 require 'fileutils'
 require 'xcodeproj'
@@ -26,6 +30,8 @@ SOURCE_DIR = File.join(ROOT, 'AppleWalletMock')
 TARGET_NAME = 'AppleWalletMock'
 BUNDLE_ID = ENV.fetch('APPLE_WALLET_MOCK_BUNDLE_ID', 'com.builders.applewalletmock')
 TARGET_SCHEME = ENV.fetch('APPLE_WALLET_MOCK_TARGET_SCHEME', 'builderswalletexample')
+TARGET_HOST = ENV.fetch('APPLE_WALLET_MOCK_TARGET_HOST', 'wallet-launch')
+TARGET_PATH = ENV.fetch('APPLE_WALLET_MOCK_TARGET_PATH', '')
 # 16.0 por causa do NavigationStack. Ferramenta de dev, não é publicada.
 DEPLOYMENT_TARGET = '16.0'
 
@@ -49,8 +55,10 @@ target.build_configurations.each do |config|
     'SWIFT_VERSION' => '5.0',
     'TARGETED_DEVICE_FAMILY' => '1',
     'GENERATE_INFOPLIST_FILE' => 'NO',
-    # Lido pelo Info.plist ($(TARGET_URL_SCHEME)) e pelo app em tempo de execução.
+    # Lidos pelo Info.plist ($(TARGET_URL_*)) e pelo app em tempo de execução.
     'TARGET_URL_SCHEME' => TARGET_SCHEME,
+    'TARGET_URL_HOST' => TARGET_HOST,
+    'TARGET_URL_PATH' => TARGET_PATH,
     # Sem time: roda no Simulator sem assinatura. Para device, defina o time no Xcode.
     'CODE_SIGNING_REQUIRED' => 'NO',
     'CODE_SIGNING_ALLOWED' => 'NO',
@@ -62,4 +70,4 @@ end
 project.save
 
 puts "✅ Projeto gerado: #{PROJECT_PATH}"
-puts "   Target: #{TARGET_NAME} · Bundle id: #{BUNDLE_ID} · Abre: #{TARGET_SCHEME}://"
+puts "   Target: #{TARGET_NAME} · Bundle id: #{BUNDLE_ID} · Destino padrão: #{TARGET_SCHEME}://#{TARGET_HOST}#{TARGET_PATH.empty? ? '' : "/#{TARGET_PATH.delete_prefix('/')}"}"
