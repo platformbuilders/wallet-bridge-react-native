@@ -485,6 +485,20 @@ await AppleWalletMockControl.setImplementation(AppleWalletImplementation.REAL);
 
 Scenarios: `HAPPY_PUSH`, `PHONE_AND_WATCH`, `MIXED_DEVICE_STATES`, `MULTIPLE_PENDING`, `DEACTIVATED`, `ACTIVATING`, `USER_CANCELED`, `ENTITLEMENT_MISSING`, `NO_SECURE_ELEMENT`, `ALREADY_ADDED`, `INVALID_ACTIVATION_DATA`, `ACTIVATION_FAILED`. In Release the mock is not compiled: `getImplementation` resolves `real`, `setImplementation(REAL)` resolves `true`, and `setImplementation(MOCK)`, `configure`, `reset` and `getState` reject with `NOT_SUPPORTED_ON_PLATFORM`.
 
+The passes a scenario seeds have fixed ids, derived from the scenario, the card and the device, so a test link can point to a pass that exists. Card 1 uses the first `primaryAccountIdentifiers` entry and the suffix `1111`, card 2 the second entry and `2222` (`FAKE_FPANID_1`, `FAKE_FPANID_2` when not configured). Passes added by a push get new random ids.
+
+| Scenario | Card | Device | Activation state | `serialNumber` | `deviceAccountIdentifier` |
+| --- | --- | --- | --- | --- | --- |
+| `MIXED_DEVICE_STATES` | 1 | iPhone | `ACTIVATED` | `FAKE_SERIAL_MIXED_DEVICE_STATES_1_LOCAL` | `FAKE_DPANID_MIXED_DEVICE_STATES_1_LOCAL` |
+| `MIXED_DEVICE_STATES` | 1 | Apple Watch | `REQUIRES_ACTIVATION` | `FAKE_SERIAL_MIXED_DEVICE_STATES_1_REMOTE` | `FAKE_DPANID_MIXED_DEVICE_STATES_1_REMOTE` |
+| `MULTIPLE_PENDING` | 1 | iPhone | `REQUIRES_ACTIVATION` | `FAKE_SERIAL_MULTIPLE_PENDING_1_LOCAL` | `FAKE_DPANID_MULTIPLE_PENDING_1_LOCAL` |
+| `MULTIPLE_PENDING` | 2 | iPhone | `REQUIRES_ACTIVATION` | `FAKE_SERIAL_MULTIPLE_PENDING_2_LOCAL` | `FAKE_DPANID_MULTIPLE_PENDING_2_LOCAL` |
+| `MULTIPLE_PENDING` | 2 | Apple Watch | `REQUIRES_ACTIVATION` | `FAKE_SERIAL_MULTIPLE_PENDING_2_REMOTE` | `FAKE_DPANID_MULTIPLE_PENDING_2_REMOTE` |
+| `DEACTIVATED` | 1 | iPhone | `DEACTIVATED` | `FAKE_SERIAL_DEACTIVATED_1_LOCAL` | `FAKE_DPANID_DEACTIVATED_1_LOCAL` |
+| `DEACTIVATED` | 2 | iPhone | `ACTIVATED` | `FAKE_SERIAL_DEACTIVATED_2_LOCAL` | `FAKE_DPANID_DEACTIVATED_2_LOCAL` |
+| `ACTIVATING` | 1 | iPhone | `ACTIVATING` | `FAKE_SERIAL_ACTIVATING_1_LOCAL` | `FAKE_DPANID_ACTIVATING_1_LOCAL` |
+| `ALREADY_ADDED` | 1 | iPhone | `ACTIVATED` | `FAKE_SERIAL_ALREADY_ADDED_1_LOCAL` | `FAKE_DPANID_ALREADY_ADDED_1_LOCAL` |
+
 #### Example app and Wallet mock app
 
 - `yarn build:app-example:ios` runs the example; the Apple screen has the "App to app" card (the last Wallet launch URL and an "Open Apple Wallet" button), the Push, Verification and Passes flows and the mock panel. The example declares the prefix `builderswalletexample://wallet-launch`, so `xcrun simctl openurl booted "builderswalletexample://wallet-launch?serialNumber=S1"` shows up in the card.
