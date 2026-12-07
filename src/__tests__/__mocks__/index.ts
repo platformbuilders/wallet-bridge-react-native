@@ -397,6 +397,7 @@ export const mockAppleWalletModule = {
   listRemotePasses: jest.fn(),
   isWatchPaired: jest.fn(),
   activatePass: jest.fn(),
+  findPass: jest.fn(),
   setLogListener: jest.fn(),
   removeLogListener: jest.fn(),
   setLaunchURLListener: jest.fn(),
@@ -422,6 +423,7 @@ const applyAppleDefaults = () => {
   m.listRemotePasses.mockResolvedValue(mockAppleRemotePasses);
   m.isWatchPaired.mockResolvedValue(true);
   m.activatePass.mockResolvedValue(true);
+  m.findPass.mockResolvedValue(null);
   m.setLogListener.mockResolvedValue(true);
   m.removeLogListener.mockResolvedValue(true);
   m.setLaunchURLListener.mockResolvedValue(true);

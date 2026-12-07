@@ -68,6 +68,10 @@ export interface Spec extends TurboModule {
   listPasses(): Promise<Array<Object>>;
   listRemotePasses(): Promise<Array<Object>>;
   isWatchPaired(): Promise<boolean>;
+  findPass(
+    passTypeIdentifier: string,
+    serialNumber: string,
+  ): Promise<Object | null>;
 
   // Verification
   activatePass(

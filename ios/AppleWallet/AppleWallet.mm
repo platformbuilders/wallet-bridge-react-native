@@ -223,6 +223,21 @@ static NSArray<NSDictionary *> *AWPassesToArray(NSArray<AWPaymentPass *> *passes
   }];
 }
 
+- (void)findPass:(NSString *)passTypeIdentifier
+    serialNumber:(NSString *)serialNumber
+         resolve:(RCTPromiseResolveBlock)resolve
+          reject:(RCTPromiseRejectBlock)reject {
+  [self.provider findPassWithPassTypeIdentifier:passTypeIdentifier
+                                   serialNumber:serialNumber
+                                     completion:^(AWPaymentPass *pass, NSError *error) {
+                                       if (error != nil) {
+                                         AWReject(reject, error);
+                                         return;
+                                       }
+                                       resolve(pass != nil ? [pass toDictionary] : [NSNull null]);
+                                     }];
+}
+
 #pragma mark - Verification
 
 - (void)activatePass:(NSString *)deviceAccountIdentifier

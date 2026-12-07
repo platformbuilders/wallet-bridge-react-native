@@ -44,6 +44,7 @@ export const AppleWalletAndroid: AppleWalletSpec = {
   listPasses: async () => [],
   listRemotePasses: async () => [],
   isWatchPaired: async () => false,
+  findPass: async () => null,
 
   activatePass: () => notSupported('activatePass'),
 

@@ -48,3 +48,13 @@ export enum AppleWalletErrorCode {
   PASS_LIBRARY_UNAVAILABLE = 'PASS_LIBRARY_UNAVAILABLE',
   NOT_SUPPORTED_ON_PLATFORM = 'NOT_SUPPORTED_ON_PLATFORM',
 }
+
+/** Resultado de `findPassForLaunchURL`. Só existe no JS: não tem par no Swift. */
+export enum AppleLaunchURLPassStatus {
+  /** Um pass da Wallet bate com o `serialNumber` e o `passTypeIdentifier` do link. */
+  FOUND = 'FOUND',
+  /** O link tem os dois parâmetros, mas nenhum pass que o app enxerga bate. */
+  NOT_FOUND = 'NOT_FOUND',
+  /** O link não aponta para um pass (verso do pass, ou parâmetro ausente ou vazio). */
+  NO_PASS_PARAMETERS = 'NO_PASS_PARAMETERS',
+}

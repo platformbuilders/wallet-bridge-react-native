@@ -9,6 +9,7 @@
 // blobs do passo 2 em `submitProvisioningData`.
 
 import type {
+  AppleLaunchURLPassStatus,
   ApplePassActivationState,
   AppleProvisioningStatus,
   AppleWalletErrorCode,
@@ -44,6 +45,15 @@ export interface AppleWalletLaunchURLEvent {
    */
   parameters: AppleWalletLaunchURLParameter[];
 }
+
+/** Resultado de `findPassForLaunchURL`: o pass para onde o link aponta. */
+export type AppleLaunchURLPassResult =
+  | { status: AppleLaunchURLPassStatus.FOUND; pass: ApplePaymentPass }
+  | {
+      status:
+        | AppleLaunchURLPassStatus.NOT_FOUND
+        | AppleLaunchURLPassStatus.NO_PASS_PARAMETERS;
+    };
 
 export type AppleWalletConstants = {
   PROVISIONING_ENTITLEMENT: string;
@@ -196,6 +206,18 @@ export interface AppleWalletSpec {
    * resolve `false`.
    */
   isWatchPaired(): Promise<boolean>;
+
+  /**
+   * Pass com este `passTypeIdentifier` e `serialNumber`, no formato do
+   * `listPasses`. Procura primeiro no iPhone, depois no Apple Watch. Devolve o
+   * pass em qualquer estado: decidir o que fazer é do app. `null` quando nada
+   * bate, e também sem o entitlement (o PassKit não devolve o pass). Rejeita
+   * com `PASS_LIBRARY_UNAVAILABLE`.
+   */
+  findPass(
+    passTypeIdentifier: string,
+    serialNumber: string,
+  ): Promise<ApplePaymentPass | null>;
 
   // --- Verification -------------------------------------------------------
 

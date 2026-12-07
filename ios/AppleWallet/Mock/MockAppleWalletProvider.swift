@@ -322,6 +322,19 @@ final class MockAppleWalletProvider: NSObject, AppleWalletProviding,
         completion(scenario.hasWatch)
     }
 
+    /// Procura nos passes do cenário: os semeados (ids fixos) e os do push.
+    func findPass(
+        passTypeIdentifier: String,
+        serialNumber: String,
+        completion: @escaping (AWPaymentPass?, NSError?) -> Void
+    ) {
+        let pass = (listPasses() + listRemotePasses()).first {
+            $0.passTypeIdentifier == passTypeIdentifier && $0.serialNumber == serialNumber
+        }
+        log(.info, pass == nil ? "findPass() — nenhum pass bate." : "findPass() — pass encontrado.")
+        completion(pass, nil)
+    }
+
     // MARK: - Verification
 
     func activatePass(

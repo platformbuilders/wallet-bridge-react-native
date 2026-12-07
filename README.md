@@ -422,7 +422,36 @@ const { isCheckingPendingData } = useAppleWalletLaunchURLListener((event) => {
 
 The hook subscribes before it calls `setLaunchURLListener()`, which delivers the pending link once: the one from the cold start, or the last one that arrived while the listener was off (only the last is kept). On cleanup it removes the subscription and calls `removeLaunchURLListener()`. It is a no-op outside iOS and with `{ enabled: false }`.
 
-The library does not read the parameters, and it cannot tell who opened the app: iOS sets `sourceApplication` to `nil` when the caller belongs to another developer team, as Wallet does. There is no equivalent of `isValidCallingPackage`.
+The event carries the parameters as they came; the library does not interpret them.
+
+4. Find the pass the link points to:
+
+```typescript
+import {
+  AppleLaunchURLPassStatus,
+  findPassForLaunchURL,
+} from '@platformbuilders/wallet-bridge-react-native';
+
+const result = await findPassForLaunchURL(event);
+if (result.status === AppleLaunchURLPassStatus.FOUND) {
+  // result.pass: ApplePaymentPass, in any state. Decide here what to do with it,
+  // for example go on with the verification only when it is REQUIRES_ACTIVATION.
+}
+```
+
+| `status` | When |
+|---|---|
+| `FOUND` | A pass matches the `serialNumber` and the `passTypeIdentifier` of the link. It comes in `result.pass`. |
+| `NOT_FOUND` | The link has both parameters, but no pass the app can see matches. |
+| `NO_PASS_PARAMETERS` | `serialNumber` or `passTypeIdentifier` is missing or empty, as from the back of the pass. The native module is not called. |
+
+The helper takes the first value of each key and ignores `action` and any other key. It calls `findPass(passTypeIdentifier, serialNumber)`, which looks on the iPhone first (`PKPassLibrary.pass(withPassTypeIdentifier:serialNumber:)`, Secure Element passes only), then on paired devices (`remoteSecureElementPasses`). It resolves the pass in the `listPasses()` format, or `null` when nothing matches. Without the entitlement PassKit returns no pass, so the result is the same `null`. Without `PKPassLibrary`, it rejects with `PASS_LIBRARY_UNAVAILABLE`, and the helper lets that rejection through. On Android, `findPass` resolves `null`. The mock looks in the passes of the current scenario, the seeded ones and the ones added by a push.
+
+**The library cannot tell who opened the app.** iOS sets `sourceApplication` to `nil` when the caller belongs to another developer team, as Wallet does, and the link carries no signature: any app can open your app with the same scheme. There is no equivalent of `isValidCallingPackage`, so the event does not say "valid caller". What stands in for that check:
+
+- the link only matters if `findPass` finds a pass, and PassKit only returns passes your app can see;
+- the app goes on only when the pass is pending (`REQUIRES_ACTIVATION`);
+- the activation needs the `activationData` from the issuer, after the issuer's own checks. A forged link at most opens the verification of a pass the customer already has.
 
 #### API
 
@@ -436,6 +465,7 @@ The library does not read the parameters, and it cannot tell who opened the app:
 | `listPasses()` | `Promise<ApplePaymentPass[]>` | `passes(of: .secureElement)` |
 | `listRemotePasses()` | `Promise<ApplePaymentPass[]>` | `remoteSecureElementPasses` (paired devices) |
 | `isWatchPaired()` | `Promise<boolean>` | `WCSession.isPaired`; waits for the session to activate (async), `false` after ~2 s without activation |
+| `findPass(passTypeIdentifier, serialNumber)` | `Promise<ApplePaymentPass \| null>` | iPhone first, then paired devices; or `findPassForLaunchURL(event)` |
 | `activatePass(dpanId, activationData)` | `Promise<boolean>` | In-App Verification |
 | `setLaunchURLListener()` / `removeLaunchURLListener()` | `Promise<boolean>` | Wallet launch URL; or `useAppleWalletLaunchURLListener` |
 | `openWallet()` / `getEnvironment()` | | |

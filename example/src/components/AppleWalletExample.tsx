@@ -29,6 +29,10 @@ export function AppleWalletExample(): React.JSX.Element {
   const addLog = (message: string) =>
     setLogs((current) => [message, ...current].slice(0, 30));
   const refreshPasses = () => setRefreshKey((key) => key + 1);
+  const openVerification = (deviceAccountIdentifier: string) => {
+    setVerifyDpan(deviceAccountIdentifier);
+    setFlow('Verificação');
+  };
 
   useAppleWalletLogListener((event) =>
     addLog(`[${event.level}] ${event.tag}: ${event.message}`),
@@ -45,7 +49,7 @@ export function AppleWalletExample(): React.JSX.Element {
       <Text style={styles.title}>Apple Wallet</Text>
       <Row label="getEnvironment()" value={environment} />
 
-      <AppToAppCard onLog={addLog} />
+      <AppToAppCard onLog={addLog} onVerify={openVerification} />
 
       <MockPanel onChange={refreshPasses} />
 
@@ -59,13 +63,7 @@ export function AppleWalletExample(): React.JSX.Element {
         />
       )}
       {flow === 'Passes' && (
-        <PassesList
-          refreshKey={refreshKey}
-          onVerify={(dpan) => {
-            setVerifyDpan(dpan);
-            setFlow('Verificação');
-          }}
-        />
+        <PassesList refreshKey={refreshKey} onVerify={openVerification} />
       )}
 
       {logs.length > 0 && (

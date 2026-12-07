@@ -1,8 +1,9 @@
 // In-App Verification: a Wallet abre o app pelo appLaunchURL do pass, o app
 // faz o ID&V, pede o activationData ao emissor e chama activatePass.
 //
-// No example, a URL vem do apple-wallet-app-mock:
-//   builderswalletexample://apple-wallet/verify?deviceAccountIdentifier=<DPANID>
+// No example, o DPANID chega por dois caminhos: o card "App to app", que acha
+// o pass do link com `findPassForLaunchURL` ("Verificar este pass"), e a lista
+// de passes ("Ativar").
 import { useEffect, useState } from 'react';
 import { Text, TextInput } from 'react-native';
 import { AppleWalletModule } from '@platformbuilders/wallet-bridge-react-native';
@@ -47,7 +48,7 @@ export function VerificationFlow({
   return (
     <Card title="In-App Verification">
       <Text style={styles.muted}>
-        DPANID do pass pendente (da lista de passes ou da URL do app mock).
+        DPANID do pass pendente (da lista de passes ou do card "App to app").
       </Text>
       <TextInput
         style={[styles.mono, styles.card]}
