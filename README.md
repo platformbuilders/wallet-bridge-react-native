@@ -537,16 +537,15 @@ The passes a scenario seeds have fixed ids, derived from the scenario, the card 
 The Wallet mock app screen:
 
 - **Destination (`appLaunchURL`):** scheme, host and path of the target app. The generator values are only the defaults; change them on the screen to open another app, without a new build.
-- **Link:** "Frente do pass" (front of the pass) adds the parameters that are on; "Verso do pass" (back of the pass) opens only the `appLaunchURL`. Format `app://host/path` or `app:host/path`.
-- **Wallet parameters:** `serialNumber`, `passTypeIdentifier` and `action` (default `verify`), each with an on/off switch. Extra key/value parameters go after them, in order. Keys and values are percent-encoded.
-- **Target pass:** presets with the fixed ids of the pending passes of `MULTIPLE_PENDING` (card 1 iPhone, card 2 iPhone, card 2 Apple Watch) and `MIXED_DEVICE_STATES` (card 1 Apple Watch), from the table above, with the mock `passTypeIdentifier`. The target app must be in the same scenario. For a pass added by a push, copy its `serialNumber` from the example passes list and paste it.
-- **Free link ("Link livre"):** opens the text exactly as typed.
-- The preview at the bottom shows the exact URL, and after opening, the result: "Abriu." or "Nenhum app com esse scheme.".
+- **Link:** format `app://host/path` or `app:host/path`.
+- **Parameters ("Parâmetros"):** a free list of key/value pairs, in link order. Add one with "Adicionar parâmetro" and delete it with the x beside it (or a swipe); a pair with an empty key stays out of the link. The default list holds only `deviceAccountIdentifier`. Keys and values are percent-encoded.
+- **Target pass:** presets with the fixed ids of the pending passes of `MULTIPLE_PENDING` (card 1 iPhone, card 2 iPhone, card 2 Apple Watch) and `MIXED_DEVICE_STATES` (card 1 Apple Watch), from the table above. A preset fills the `deviceAccountIdentifier`, `serialNumber` and `passTypeIdentifier` keys that are in the list (the mock `passTypeIdentifier`); with none of them, it adds `deviceAccountIdentifier`. The target app must be in the same scenario. For a pass added by a push, copy its id from the example passes list and paste it as the value.
+- **Free link ("Link livre"):** a field fixed at the bottom with the link that "Abrir app" opens, exactly as typed. Every change on the form above rewrites it; edit the text by hand afterwards to send anything else. After opening, the result shows next to the button: "Abriu." or "Nenhum app com esse scheme.".
 - **Saved destinations ("Destinos salvos"):** "Salvar destino atual…" saves the scheme, host and path on the screen under a name (saving an existing name replaces its destination). Tap a destination to use it; swipe to delete it. None come preinstalled: type each `appLaunchURL` on the screen.
 - **History ("Histórico"):** the last 10 links opened, newest first. Tap one to open it again, exactly as it was sent; a link sent again moves to the top.
-- The screen state (destination, front or back, format, parameters, extras and free link), the saved destinations and the history stay on the device (`UserDefaults`) and come back when the Wallet mock app opens again.
+- The screen state (destination, format, parameters and free link), the saved destinations and the history stay on the device (`UserDefaults`) and come back when the Wallet mock app opens again.
 
-The link no longer carries `deviceAccountIdentifier`; add it as an extra parameter if your app needs it. With the defaults, a front-of-the-pass link looks like `builderswalletexample://wallet-launch?serialNumber=FAKE_SERIAL_MULTIPLE_PENDING_1_LOCAL&passTypeIdentifier=pass.com.builders.wallet.mock&action=verify`.
+With the defaults and the first preset, the link looks like `builderswalletexample://wallet-launch?deviceAccountIdentifier=FAKE_DPANID_MULTIPLE_PENDING_1_LOCAL`. `findPassForLaunchURL` reads `serialNumber` and `passTypeIdentifier`: add both keys to the list to test it; without them it resolves `NO_PASS_PARAMETERS`.
 
 Generator variables (all optional):
 

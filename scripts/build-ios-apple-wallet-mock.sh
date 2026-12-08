@@ -111,5 +111,5 @@ if [ -z "$TEAM" ]; then
   echo ""
   echo "💡 Mesmo fluxo pela CLI:"
   echo "   xcrun simctl openurl $DEVICE_ID \\"
-  echo "     \"builderswalletexample://wallet-launch?serialNumber=<SERIAL>&passTypeIdentifier=<TYPE>&action=verify\""
+  echo "     \"builderswalletexample://wallet-launch?deviceAccountIdentifier=<DPANID>\""
 fi

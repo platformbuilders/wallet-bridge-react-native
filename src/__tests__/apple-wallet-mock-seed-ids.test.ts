@@ -133,13 +133,14 @@ describe('Apple Wallet mock: ids fixos dos passes semeados', () => {
 const passesFromMockAppPresets = () =>
   [
     ...presets.matchAll(
-      /PassPreset\(\s*scenario: "(\w+)",\s*card: (\d+),\s*device: "(iPhone|Apple Watch)",\s*serialNumber: "(\w+)"\s*\)/g,
+      /PassPreset\(\s*scenario: "(\w+)",\s*card: (\d+),\s*device: "(iPhone|Apple Watch)",\s*serialNumber: "(\w+)",\s*deviceAccountIdentifier: "(\w+)"\s*\)/g,
     ),
   ].map((preset) => ({
     scenario: preset[1] ?? '',
     card: Number(preset[2]),
     device: preset[3] ?? '',
     serialNumber: preset[4] ?? '',
+    deviceAccountIdentifier: preset[5] ?? '',
   }));
 
 const swiftStringConstant = (source: string, name: string) =>
@@ -153,12 +154,21 @@ describe('Apple Wallet mock app: presets do pass alvo', () => {
           ['MULTIPLE_PENDING', 'MIXED_DEVICE_STATES'].includes(pass.scenario) &&
           pass.state === 'REQUIRES_ACTIVATION',
       )
-      .map(({ scenario, card, device, serialNumber }) => ({
-        scenario,
-        card,
-        device,
-        serialNumber,
-      }));
+      .map(
+        ({
+          scenario,
+          card,
+          device,
+          serialNumber,
+          deviceAccountIdentifier,
+        }) => ({
+          scenario,
+          card,
+          device,
+          serialNumber,
+          deviceAccountIdentifier,
+        }),
+      );
 
     const bySerial = (
       a: { serialNumber: string },

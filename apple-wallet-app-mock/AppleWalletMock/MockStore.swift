@@ -4,7 +4,7 @@
 // O que a pessoa configurou fica no aparelho, em `UserDefaults`, e volta quando
 // o app de mock abre de novo:
 //
-// - o estado da tela: destino, entrada, formato, parâmetros, extras e link livre;
+// - o estado da tela: destino, formato, parâmetros e o texto do link livre;
 // - os destinos salvos com nome, para trocar de app alvo sem digitar de novo;
 // - o histórico dos últimos links enviados, para reenviar com um toque.
 //
@@ -18,7 +18,7 @@ import Foundation
 /// Estado da tela que volta ao abrir o app de mock de novo.
 struct ScreenState: Codable, Equatable {
     var link: LaunchLink
-    var isFreeText = false
+    /// Texto do campo "Link livre": o que o botão "Abrir app" abre.
     var freeText = ""
 }
 
