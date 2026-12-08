@@ -45,6 +45,7 @@ export function PassesList({
           />
           <Row label="estado" value={pass.passActivationState} />
           <Row label="FPANID" value={pass.primaryAccountIdentifier} />
+          <Row label="serial" value={pass.serialNumber} />
           <Row label="DPANID" value={pass.deviceAccountIdentifier} />
           <Row label="final" value={pass.primaryAccountNumberSuffix} />
           {pass.passActivationState === 'REQUIRES_ACTIVATION' && (

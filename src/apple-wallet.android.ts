@@ -44,6 +44,7 @@ export const AppleWalletAndroid: AppleWalletSpec = {
   listPasses: async () => [],
   listRemotePasses: async () => [],
   isWatchPaired: async () => false,
+  findPass: async () => null,
 
   activatePass: () => notSupported('activatePass'),
 
@@ -52,4 +53,8 @@ export const AppleWalletAndroid: AppleWalletSpec = {
   setLogListener: async () => false,
   removeLogListener: async () => false,
   onLog: () => NO_SUBSCRIPTION,
+
+  setLaunchURLListener: async () => false,
+  removeLaunchURLListener: async () => false,
+  onLaunchURLReceived: () => NO_SUBSCRIPTION,
 };

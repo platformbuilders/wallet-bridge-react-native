@@ -34,6 +34,16 @@ export type AppleProvisioningResultEvent = {
   errorMessage?: string;
 };
 
+export type AppleWalletLaunchURLParameter = {
+  key: string;
+  value: string;
+};
+
+export type AppleWalletLaunchURLEvent = {
+  url: string;
+  parameters: ReadonlyArray<AppleWalletLaunchURLParameter>;
+};
+
 export type AppleWalletConstants = {
   PROVISIONING_ENTITLEMENT: string;
   APPLE_LEAF_CERT_OID: string;
@@ -58,6 +68,10 @@ export interface Spec extends TurboModule {
   listPasses(): Promise<Array<Object>>;
   listRemotePasses(): Promise<Array<Object>>;
   isWatchPaired(): Promise<boolean>;
+  findPass(
+    passTypeIdentifier: string,
+    serialNumber: string,
+  ): Promise<Object | null>;
 
   // Verification
   activatePass(
@@ -69,9 +83,14 @@ export interface Spec extends TurboModule {
   setLogListener(): Promise<boolean>;
   removeLogListener(): Promise<boolean>;
 
+  // Link da Wallet (In-App Verification)
+  setLaunchURLListener(): Promise<boolean>;
+  removeLaunchURLListener(): Promise<boolean>;
+
   readonly onProvisioningCertificates: EventEmitter<AppleProvisioningCertificatesEvent>;
   readonly onProvisioningResult: EventEmitter<AppleProvisioningResultEvent>;
   readonly onLog: EventEmitter<AppleWalletLogEvent>;
+  readonly onLaunchURLReceived: EventEmitter<AppleWalletLaunchURLEvent>;
 }
 
 // `get` (e não `getEnforcing`): o módulo só existe no iOS.

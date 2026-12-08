@@ -76,6 +76,15 @@ import UIKit
     /// (a ativação é assíncrona); sem ativação em ~2 s, responde `false`.
     func isWatchPaired(completion: @escaping (Bool) -> Void)
 
+    /// Pass com este `passTypeIdentifier` e `serialNumber`: primeiro no
+    /// iPhone, depois nos devices pareados. `nil` sem erro quando nada bate;
+    /// erro `passLibraryUnavailable` sem `PKPassLibrary`.
+    func findPass(
+        passTypeIdentifier: String,
+        serialNumber: String,
+        completion: @escaping (AWPaymentPass?, NSError?) -> Void
+    )
+
     // --- Verification ----------------------------------------------------
 
     /// Ativa um pass `requiresActivation` (In-App Verification).

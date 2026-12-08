@@ -2,6 +2,7 @@ import UIKit
 import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
+import wallet_bridge_react_native
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -21,6 +22,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     reactNativeDelegate = delegate
     reactNativeFactory = factory
 
+    // In-App Verification no cold start: a Wallet abriu o app fechado.
+    if let url = launchOptions?[.url] as? URL {
+      AppleWalletLaunchURLProcessor.process(url)
+    }
+
     window = UIWindow(frame: UIScreen.main.bounds)
 
     factory.startReactNative(
@@ -32,14 +38,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     return true
   }
 
-  // Repassa a URL que abriu o app para o `Linking` do React Native (In-App
-  // Verification: o apple-wallet-app-mock abre o example pelo URL scheme).
+  // In-App Verification com o app aberto: a lib repassa o link da Wallet ao
+  // JS (onLaunchURLReceived), e o `Linking` do React Native continua
+  // recebendo toda URL.
   func application(
     _ app: UIApplication,
     open url: URL,
     options: [UIApplication.OpenURLOptionsKey: Any] = [:]
   ) -> Bool {
-    RCTLinkingManager.application(app, open: url, options: options)
+    AppleWalletLaunchURLProcessor.process(url)
+    return RCTLinkingManager.application(app, open: url, options: options)
   }
 }
 

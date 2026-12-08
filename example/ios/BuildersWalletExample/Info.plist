@@ -6,6 +6,13 @@
 	     da lib: desligado, provider real. -->
 	<key>APPLE_WALLET_USE_MOCK</key>
 	<true/>
+	<!-- Prefixos do appLaunchURL que a lib repassa ao JS (onLaunchURLReceived).
+	     Path de exemplo, neutro: o appLaunchURL real é do emissor e fica no
+	     Info.plist do app dele. -->
+	<key>AppleWalletLaunchURLPrefixes</key>
+	<array>
+		<string>builderswalletexample://wallet-launch</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

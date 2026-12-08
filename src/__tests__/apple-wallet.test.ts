@@ -1,6 +1,13 @@
 // Testa o contrato Apple fora dos hooks: stub Android, Proxy do
 // AppleWalletModule no iOS e o entrypoint de testes (controle do mock nativo).
-import { AppleWalletErrorCode } from '../enums/apple-wallet.enum';
+import {
+  AppleLaunchURLPassStatus,
+  AppleWalletErrorCode,
+} from '../enums/apple-wallet.enum';
+import type {
+  AppleLaunchURLPassResult,
+  AppleWalletLaunchURLEvent,
+} from '../index';
 import {
   mockApplePasses,
   mockAppleRemotePasses,
@@ -105,9 +112,70 @@ describe('AppleWalletModule on Android (stub)', () => {
       AppleWalletModule.onProvisioningCertificates(jest.fn()),
       AppleWalletModule.onProvisioningResult(jest.fn()),
       AppleWalletModule.onLog(jest.fn()),
+      AppleWalletModule.onLaunchURLReceived(jest.fn()),
     ].forEach((subscription) => {
       expect(() => subscription.remove()).not.toThrow();
     });
+  });
+
+  it('never turns on the launch URL listener', async () => {
+    const { AppleWalletModule } = load<Bridge>('../NativeBuildersWallet');
+
+    await expect(AppleWalletModule.setLaunchURLListener()).resolves.toBe(false);
+    await expect(AppleWalletModule.removeLaunchURLListener()).resolves.toBe(
+      false,
+    );
+  });
+
+  it('finds no pass', async () => {
+    const { AppleWalletModule } = load<Bridge>('../NativeBuildersWallet');
+
+    await expect(
+      AppleWalletModule.findPass('pass.example', 'SERIAL'),
+    ).resolves.toBeNull();
+  });
+
+  it('resolves NOT_FOUND for a link with the pass parameters', async () => {
+    const { findPassForLaunchURL } = load<
+      typeof import('../utils/apple-wallet-launch-url')
+    >('../utils/apple-wallet-launch-url');
+
+    await expect(
+      findPassForLaunchURL({
+        url: 'app://launch',
+        parameters: [
+          { key: 'serialNumber', value: 'SERIAL' },
+          { key: 'passTypeIdentifier', value: 'pass.example' },
+        ],
+      }),
+    ).resolves.toEqual({ status: AppleLaunchURLPassStatus.NOT_FOUND });
+  });
+
+  it('exports the launch URL hook and event type from the package root', () => {
+    const main = load<typeof import('../index')>('../index');
+    // O tipo é checado pelo `typecheck`: se sair da raiz, o import quebra.
+    const event: AppleWalletLaunchURLEvent = {
+      url: 'app://launch?serialNumber=S1',
+      parameters: [{ key: 'serialNumber', value: 'S1' }],
+    };
+
+    expect(typeof main.useAppleWalletLaunchURLListener).toBe('function');
+    expect(event.parameters).toHaveLength(1);
+  });
+
+  it('exports the launch URL pass helper, enum and result type from the package root', () => {
+    const main = load<typeof import('../index')>('../index');
+    const result: AppleLaunchURLPassResult = {
+      status: main.AppleLaunchURLPassStatus.NOT_FOUND,
+    };
+
+    expect(typeof main.findPassForLaunchURL).toBe('function');
+    expect(Object.values(main.AppleLaunchURLPassStatus).sort()).toEqual([
+      'FOUND',
+      'NOT_FOUND',
+      'NO_PASS_PARAMETERS',
+    ]);
+    expect(result.status).toBe('NOT_FOUND');
   });
 });
 
@@ -139,6 +207,15 @@ describe('AppleWalletModule on iOS', () => {
     expect(mockAppleWalletModule.activatePass).toHaveBeenCalledWith(
       'FAKE_DPANID_1_WATCH',
       'QQ==',
+    );
+
+    mockAppleWalletModule.findPass.mockResolvedValueOnce(mockApplePasses[0]);
+    await expect(
+      AppleWalletModule.findPass('pass.example', 'FAKE_SERIAL_1_PHONE'),
+    ).resolves.toBe(mockApplePasses[0]);
+    expect(mockAppleWalletModule.findPass).toHaveBeenCalledWith(
+      'pass.example',
+      'FAKE_SERIAL_1_PHONE',
     );
   });
 });
