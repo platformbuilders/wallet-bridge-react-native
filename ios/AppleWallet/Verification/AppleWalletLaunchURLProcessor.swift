@@ -46,12 +46,6 @@ import Foundation
     private static var logSink: ((NSDictionary) -> Void)?
     private static weak var logSinkOwner: AnyObject?
 
-    /// Parâmetros cujo valor aparece no log. Dos demais sai só o tamanho: o
-    /// link pode trazer identificador de cartão.
-    private static let loggedParameterKeys: Set<String> = [
-        "passTypeIdentifier", "serialNumber", "action",
-    ]
-
     /// Chamar em `application(_:open:options:)` e com `launchOptions[.url]` no
     /// `application(_:didFinishLaunchingWithOptions:)`. Devolve `true` se a URL
     /// é da Wallet (casou com um prefixo do Info.plist). Não consome a URL: o
@@ -159,14 +153,11 @@ import Foundation
         return String(text[..<end])
     }
 
-    /// URL sem a query e os parâmetros, com o valor só dos conhecidos.
+    /// URL sem a query e os parâmetros como vieram, como o log do intent no
+    /// Android: é o que mostra o que a Wallet mandou.
     static func describe(_ url: URL) -> String {
         let items = parameters(of: url).map { item -> String in
-            let key = item["key"] ?? ""
-            let value = item["value"] ?? ""
-            return loggedParameterKeys.contains(key)
-                ? "\(key)=\(value)"
-                : "\(key)=<\(value.count) caracteres>"
+            "\(item["key"] ?? "")=\(item["value"] ?? "")"
         }
         let list = items.isEmpty ? "sem parâmetros" : items.joined(separator: ", ")
         return "\(withoutQuery(url)) — \(list)"

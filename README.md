@@ -424,7 +424,7 @@ The hook subscribes before it calls `setLaunchURLListener()`, which delivers the
 
 The event carries the parameters as they came; the library does not interpret them.
 
-In Debug builds, every URL that reaches `AppleWalletLaunchURLProcessor.process(_:)` is logged under the tag `AppleWallet-LaunchURL`, whether it matched a prefix or not: to the device console, and to `onLog` / `useAppleWalletLogListener`. A log from the cold start waits for `setLogListener()` (the last 16 are kept) and carries the time the URL arrived. A matched URL is logged without its query, followed by its parameters: the value of `passTypeIdentifier`, `serialNumber` and `action`, and only the length of any other. A URL that did not match is logged without its query, next to the configured prefixes. Release builds log nothing.
+In Debug builds, every URL that reaches `AppleWalletLaunchURLProcessor.process(_:)` is logged under the tag `AppleWallet-LaunchURL`, whether it matched a prefix or not: to the device console, and to `onLog` / `useAppleWalletLogListener`. A log from the cold start waits for `setLogListener()` (the last 16 are kept) and carries the time the URL arrived. A matched URL is logged without its query, followed by its parameters as they came. A URL that did not match is logged without its query, next to the configured prefixes. Release builds log nothing.
 
 4. Find the pass the link points to:
 
