@@ -47,7 +47,7 @@ final class MockAppleWalletProvider: NSObject, AppleWalletProviding,
     // MARK: - Log e eventos
 
     private func log(_ level: AWLogLevel, _ message: String) {
-        NSLog("[%@][%@] %@", Self.tag, level.rawValue, message)
+        AWDebugLog.write(tag: Self.tag, level: level, message: message)
         delegate?.provider(
             self,
             didLog: AWLogEvent(level: level, tag: Self.tag, message: message)

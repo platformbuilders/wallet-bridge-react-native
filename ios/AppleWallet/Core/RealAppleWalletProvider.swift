@@ -49,7 +49,7 @@ final class RealAppleWalletProvider: NSObject, AppleWalletProviding {
     /// Log de diagnóstico: só em build Debug, como o `WalletLogger` do Android.
     func log(_ level: AWLogLevel, _ message: String) {
         #if DEBUG
-        NSLog("[%@][%@] %@", Self.tag, level.rawValue, message)
+        AWDebugLog.write(tag: Self.tag, level: level, message: message)
         delegate?.provider(
             self,
             didLog: AWLogEvent(level: level, tag: Self.tag, message: message)

@@ -18,6 +18,11 @@
 //
 // Não há checagem de quem abriu o app: para app de outro time, o iOS entrega
 // `sourceApplication` = nil, e a Wallet é da Apple.
+//
+// Log de diagnóstico (só em build Debug): cada URL que passa por `process(_:)`
+// vira um log, casando ou não com um prefixo. Como o link, o log nasce antes
+// do módulo: fica aqui, estático, até o JS ligar `setLogListener`, e então
+// segue pelo mesmo evento de log do resto da lib.
 
 import Foundation
 
@@ -33,15 +38,33 @@ import Foundation
     private static var sink: ((NSDictionary) -> Void)?
     private static weak var sinkOwner: AnyObject?
 
+    static let tag = "AppleWallet-LaunchURL"
+
+    /// Teto dos logs à espera do listener. Acima disso, o mais antigo sai.
+    private static let pendingLogsLimit = 16
+    private static var pendingLogs: [NSDictionary] = []
+    private static var logSink: ((NSDictionary) -> Void)?
+    private static weak var logSinkOwner: AnyObject?
+
+    /// Parâmetros cujo valor aparece no log. Dos demais sai só o tamanho: o
+    /// link pode trazer identificador de cartão.
+    private static let loggedParameterKeys: Set<String> = [
+        "passTypeIdentifier", "serialNumber", "action",
+    ]
+
     /// Chamar em `application(_:open:options:)` e com `launchOptions[.url]` no
     /// `application(_:didFinishLaunchingWithOptions:)`. Devolve `true` se a URL
     /// é da Wallet (casou com um prefixo do Info.plist). Não consome a URL: o
     /// app segue repassando ao React Native (`RCTLinkingManager`).
     @objc @discardableResult
     public static func process(_ url: URL) -> Bool {
-        guard matches(url.absoluteString, prefixes: configuredPrefixes()) else {
+        let prefixes = configuredPrefixes()
+        guard matches(url.absoluteString, prefixes: prefixes) else {
+            log(.info, "Link ignorado: \(withoutQuery(url)) não casa com os prefixos \(prefixes).")
             return false
         }
+        let delivery = hasSink ? "entregue ao JS" : "pendente até o JS ligar o listener"
+        log(.info, "Link da Wallet recebido (\(delivery)): \(describe(url)).")
         deliver(event(for: url))
         return true
     }
@@ -57,6 +80,7 @@ import Foundation
         sink = newSink
         guard let event = pendingEvent else { return }
         pendingEvent = nil
+        log(.info, "Link pendente entregue ao JS.")
         newSink(event)
     }
 
@@ -69,7 +93,28 @@ import Foundation
         sink = nil
     }
 
+    /// Conecta o destino dos logs e entrega os que ficaram à espera.
+    @objc public static func attachLogSink(
+        owner: AnyObject,
+        sink newSink: @escaping (NSDictionary) -> Void
+    ) {
+        logSinkOwner = owner
+        logSink = newSink
+        let queued = pendingLogs
+        pendingLogs.removeAll()
+        queued.forEach(newSink)
+    }
+
+    /// Desconecta o destino dos logs, se ainda for o deste dono.
+    @objc public static func detachLogSink(owner: AnyObject) {
+        guard logSinkOwner === owner else { return }
+        logSinkOwner = nil
+        logSink = nil
+    }
+
     // MARK: - Entrega
+
+    private static var hasSink: Bool { sink != nil && sinkOwner != nil }
 
     private static func deliver(_ event: NSDictionary) {
         if let sink, sinkOwner != nil {
@@ -77,6 +122,54 @@ import Foundation
             return
         }
         pendingEvent = event
+    }
+
+    // MARK: - Log
+
+    private static let logTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "HH:mm:ss.SSS"
+        return formatter
+    }()
+
+    /// A hora vai na mensagem: o log pendente só chega ao JS depois.
+    private static func log(_ level: AWLogLevel, _ message: String) {
+        #if DEBUG
+        let stamped = "[\(logTimeFormatter.string(from: Date()))] \(message)"
+        AWDebugLog.write(tag: tag, level: level, message: stamped)
+        let event = AWLogEvent(level: level, tag: tag, message: stamped).toDictionary() as NSDictionary
+        if let logSink, logSinkOwner != nil {
+            logSink(event)
+            return
+        }
+        if pendingLogs.count >= pendingLogsLimit {
+            pendingLogs.removeFirst()
+        }
+        pendingLogs.append(event)
+        #endif
+    }
+
+    /// URL até a query, que pode trazer dado de outro deep link do app.
+    static func withoutQuery(_ url: URL) -> String {
+        let text = url.absoluteString
+        guard let end = text.firstIndex(where: { $0 == "?" || $0 == "#" }) else {
+            return text
+        }
+        return String(text[..<end])
+    }
+
+    /// URL sem a query e os parâmetros, com o valor só dos conhecidos.
+    static func describe(_ url: URL) -> String {
+        let items = parameters(of: url).map { item -> String in
+            let key = item["key"] ?? ""
+            let value = item["value"] ?? ""
+            return loggedParameterKeys.contains(key)
+                ? "\(key)=\(value)"
+                : "\(key)=<\(value.count) caracteres>"
+        }
+        let list = items.isEmpty ? "sem parâmetros" : items.joined(separator: ", ")
+        return "\(withoutQuery(url)) — \(list)"
     }
 
     private static func event(for url: URL) -> NSDictionary {

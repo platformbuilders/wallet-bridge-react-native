@@ -10,6 +10,7 @@
 // Objective-C++ e só enxerga o header Swift gerado.
 
 import Foundation
+import os.log
 
 // ============================================================================
 // CONSTANTES
@@ -389,5 +390,23 @@ enum AWMessage {
             "tag": tag,
             "message": message,
         ]
+    }
+}
+
+/// Log de diagnóstico no console, só em build Debug. Usa `os_log` com os
+/// campos públicos: o `NSLog` sai como `<private>` no log do aparelho lido
+/// fora do Xcode.
+enum AWDebugLog {
+    static func write(tag: String, level: AWLogLevel, message: String) {
+        #if DEBUG
+        os_log(
+            "[%{public}@][%{public}@] %{public}@",
+            log: .default,
+            type: .default,
+            tag,
+            level.rawValue,
+            message
+        )
+        #endif
     }
 }

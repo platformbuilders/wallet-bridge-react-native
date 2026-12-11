@@ -267,11 +267,19 @@ static NSArray<NSDictionary *> *AWPassesToArray(NSArray<AWPaymentPass *> *passes
 
 - (void)setLogListener:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
   self.logEvents.enabled = YES;
+  // Os logs do link da Wallet nascem antes deste módulo (cold start): o
+  // processor os guarda e entrega aqui.
+  __weak AppleWallet *weakSelf = self;
+  [AppleWalletLaunchURLProcessor attachLogSinkWithOwner:self
+                                                   sink:^(NSDictionary *body) {
+                                                     [weakSelf.logEvents push:body];
+                                                   }];
   resolve(@(YES));
 }
 
 - (void)removeLogListener:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
   self.logEvents.enabled = NO;
+  [AppleWalletLaunchURLProcessor detachLogSinkWithOwner:self];
   resolve(@(YES));
 }
 
