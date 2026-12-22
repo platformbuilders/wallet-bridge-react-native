@@ -363,6 +363,8 @@ A provisioning flow that ends without a pass arrives in `onProvisioningResult` a
 
 Any other PassKit error arrives as `FAILED` / `UNKNOWN`.
 
+When PassKit itself ended the flow (`FAILED` or `CANCELED`), the event also carries the PassKit `NSError` as `nativeErrorDomain` and `nativeErrorCode` (for example `PKPassKitErrorDomain` / `-1`). An `ACTIVATION_FAILED` that PassKit caused carries the same two fields in `error.userInfo`. They are for logs and diagnostics, not for text shown to the user; errors that the library raises itself do not carry them. The mock fills them with `PKPassKitErrorDomain` / `-1` in `INVALID_ACTIVATION_DATA` and `ACTIVATION_FAILED`.
+
 **Step 2 has a 20-second deadline set by PassKit.** Once `onProvisioningCertificates` fires, PassKit waits at most 20 seconds for the step 2 data. After that it shows its own error and ignores the data, and `onProvisioningResult` arrives with whatever error PassKit reports (`FAILED` / `UNKNOWN` or `CANCELED` / `SYSTEM_CANCELED`): PassKit does not report that the cause was the deadline. The library adds no timer of its own, so it cannot tell when the deadline has passed. A `submitProvisioningData` sent after it may still resolve `true` even though PassKit ignores it. Call the issuer as soon as step 1 arrives, keep the request under that budget, and call `cancelProvisioning` if the issuer cannot answer in time. The mock waits in `AWAITING_HOST` indefinitely and does not simulate the deadline.
 
 Wallet Extensions (the issuer entries shown inside the Wallet app) run in a separate process and are native Swift in the app; they are not part of this library.

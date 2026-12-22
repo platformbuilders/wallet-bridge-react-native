@@ -85,8 +85,22 @@ export interface ApplePaymentPass {
   localizedDescription: string;
 }
 
-/** Transição de estágio ou resultado final do provisioning. */
-export interface AppleProvisioningResultEvent {
+/**
+ * Erro do sistema (PassKit) que causou o erro da lib, para diagnóstico. Não é
+ * texto para o usuário.
+ */
+export interface AppleNativeErrorInfo {
+  /** Domínio do `NSError`, como `PKPassKitErrorDomain`. */
+  nativeErrorDomain?: string;
+  /** Código do `NSError` nesse domínio. */
+  nativeErrorCode?: number;
+}
+
+/**
+ * Transição de estágio ou resultado final do provisioning. Num `FAILED` ou
+ * `CANCELED` causado pelo PassKit, traz o domínio e o código do erro dele.
+ */
+export interface AppleProvisioningResultEvent extends AppleNativeErrorInfo {
   requestId: string;
   status: AppleProvisioningStatus;
   /**
@@ -101,6 +115,11 @@ export interface AppleProvisioningResultEvent {
 /** Erro de um método do módulo: `code` é um AppleWalletErrorCode. */
 export interface AppleWalletError extends Error {
   code: AppleWalletErrorCode;
+  /**
+   * `userInfo` do `NSError` nativo. No `ACTIVATION_FAILED` causado pelo
+   * PassKit, traz o domínio e o código do erro dele.
+   */
+  userInfo?: AppleNativeErrorInfo;
 }
 
 export interface AppleWalletSpec {

@@ -49,7 +49,7 @@ extension RealAppleWalletProvider {
                     self?.log(.error, "Ativação falhou: \(error.localizedDescription)")
                     completion(
                         false,
-                        AWError.make(.activationFailed, error.localizedDescription)
+                        AWError.make(.activationFailed, error.localizedDescription, cause: error)
                     )
                     return
                 }

@@ -1,5 +1,11 @@
-import type { Spec as NativeAppleWalletSpec } from '../specs/NativeAppleWallet';
-import type { AppleWalletSpec } from '../types/apple-wallet.types';
+import type {
+  AppleProvisioningResultEvent as NativeAppleProvisioningResultEvent,
+  Spec as NativeAppleWalletSpec,
+} from '../specs/NativeAppleWallet';
+import type {
+  AppleProvisioningResultEvent,
+  AppleWalletSpec,
+} from '../types/apple-wallet.types';
 import { CardStatus } from '../types/common.types';
 
 // Checagem em tempo de compilação (yarn typecheck): o TurboModule do Apple
@@ -10,6 +16,13 @@ type Exactly<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const sameAppleMethods: Exactly<
   Exclude<keyof NativeAppleWalletSpec, 'getConstants'>,
   Exclude<keyof AppleWalletSpec, 'getConstants'>
+> = true;
+
+// O evento de resultado que o TurboModule emite tem os mesmos campos do tipo
+// público, inclusive o erro nativo do PassKit (nativeErrorDomain/Code).
+const sameAppleResultEventFields: Exactly<
+  keyof NativeAppleProvisioningResultEvent,
+  keyof AppleProvisioningResultEvent
 > = true;
 
 describe('Types and Enums', () => {
@@ -51,6 +64,10 @@ describe('Types and Enums', () => {
   describe('AppleWalletSpec', () => {
     it('has the same methods as the Apple TurboModule spec', () => {
       expect(sameAppleMethods).toBe(true);
+    });
+
+    it('has the same provisioning result fields as the TurboModule spec', () => {
+      expect(sameAppleResultEventFields).toBe(true);
     });
   });
 });

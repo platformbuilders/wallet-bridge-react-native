@@ -243,6 +243,9 @@ final class MockAppleWalletProvider: NSObject, AppleWalletProviding,
         let event = AWProvisioningResultEvent(requestId: requestId, status: .failed)
         event.errorCode = .unknown
         event.errorMessage = reason
+        let cause = MockProvisioningFixtures.passKitError()
+        event.nativeErrorDomain = cause.domain
+        event.nativeErrorCode = cause.code
         emit(event)
     }
 
@@ -351,7 +354,14 @@ final class MockAppleWalletProvider: NSObject, AppleWalletProviding,
         afterLatency { [weak self] in
             if fails {
                 self?.log(.error, "Ativação falhou (cenário).")
-                completion(false, AWError.make(.activationFailed, "[MOCK] Ativação recusada."))
+                completion(
+                    false,
+                    AWError.make(
+                        .activationFailed,
+                        "[MOCK] Ativação recusada.",
+                        cause: MockProvisioningFixtures.passKitError()
+                    )
+                )
                 return
             }
             pass.activationState = .activated
