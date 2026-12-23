@@ -99,13 +99,15 @@ Our pre-commit hooks verify that the linter and tests pass when committing.
 
 ### Publishing to npm
 
-We use [release-it](https://github.com/release-it/release-it) to make it easier to publish new versions. It handles common tasks like bumping version based on semver, creating tags and releases etc.
+The [Publish workflow](.github/workflows/publish.yml) publishes the package to GitHub Packages and to npm when a GitHub Release is published. The npm job uses [Trusted Publishing](https://docs.npmjs.com/trusted-publishers), so no npm token is needed.
 
-To publish new versions, run the following:
+To publish a new version:
 
-```sh
-yarn release
-```
+1. Update `version` in `package.json` and merge the change.
+2. Create a GitHub Release whose tag is `v` followed by that version, such as `v2.0.0-beta.1`. The workflow fails if they do not match.
+3. For a beta, select "Set as a pre-release". Pre-releases get the `next` dist-tag, and the other releases get `latest`.
+
+If only one registry fails, re-run only the failed job.
 
 ### Scripts
 

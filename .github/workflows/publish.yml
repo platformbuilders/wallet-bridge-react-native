@@ -4,10 +4,66 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
 jobs:
-  call-workflow:
-    uses: platformbuilders/actions-workflows/.github/workflows/publish-lib.yml@main
-    secrets:
-      PACKAGES_NPMRC: ${{ secrets.PACKAGES_NPMRC }}
-      GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Check tag matches package.json version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "v$(node -p "require('./package.json').version")" = "$TAG"
+      - run: npm install -g npm@11
+      - run: yarn install --immutable
+      - run: yarn build
+      - run: npm pack --ignore-scripts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: '*.tgz'
+          if-no-files-found: error
+
+  github-packages:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    env:
+      DIST_TAG: ${{ github.event.release.prerelease && 'next' || 'latest' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: '@platformbuilders'
+      - run: npm publish ./*.tgz --access public --tag "$DIST_TAG"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  npm:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    env:
+      DIST_TAG: ${{ github.event.release.prerelease && 'next' || 'latest' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          scope: '@platformbuilders'
+      - run: npm install -g npm@11
+      - run: npm publish ./*.tgz --access public --tag "$DIST_TAG"
