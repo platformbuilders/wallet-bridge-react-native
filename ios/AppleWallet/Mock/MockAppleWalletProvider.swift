@@ -217,7 +217,11 @@ final class MockAppleWalletProvider: NSObject, AppleWalletProviding,
         afterLatency { [weak self] in
             guard let self, self.pendingRequestId == requestId else { return }
             if let rejection {
-                self.failProvisioning(requestId: requestId, reason: rejection)
+                self.failProvisioning(
+                    requestId: requestId,
+                    reason: rejection,
+                    cause: MockProvisioningFixtures.passKitError()
+                )
             } else {
                 self.completeProvisioning(
                     requestId: requestId,
@@ -237,15 +241,14 @@ final class MockAppleWalletProvider: NSObject, AppleWalletProviding,
 
     /// Encerra o fluxo com `FAILED`. Como o real, que só distingue o
     /// cancelamento: os demais erros do PassKit chegam como `UNKNOWN`.
-    private func failProvisioning(requestId: String, reason: String) {
+    private func failProvisioning(requestId: String, reason: String, cause: NSError? = nil) {
         log(.error, reason)
         clearPending()
         let event = AWProvisioningResultEvent(requestId: requestId, status: .failed)
         event.errorCode = .unknown
         event.errorMessage = reason
-        let cause = MockProvisioningFixtures.passKitError()
-        event.nativeErrorDomain = cause.domain
-        event.nativeErrorCode = cause.code
+        event.nativeErrorDomain = cause?.domain
+        event.nativeErrorCode = cause?.code
         emit(event)
     }
 
