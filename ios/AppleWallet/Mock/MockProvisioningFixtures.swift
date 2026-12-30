@@ -48,6 +48,12 @@ enum MockProvisioningFixtures {
 
     static let passTypeIdentifier = "pass.com.builders.wallet.mock"
 
+    /// Erro do "PassKit" nos cenários de falha: domínio e código do
+    /// `PKUnknownError`, para o app ver `nativeErrorDomain`/`nativeErrorCode`.
+    static func passKitError() -> NSError {
+        NSError(domain: "PKPassKitErrorDomain", code: -1)
+    }
+
     private static func base64(_ plain: String) -> String {
         Data(plain.utf8).base64EncodedString()
     }

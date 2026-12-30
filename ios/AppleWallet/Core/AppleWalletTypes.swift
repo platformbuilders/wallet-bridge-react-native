@@ -138,17 +138,23 @@ enum AWMessage {
     /// `code` do reject dos controles do mock quando ele não existe (Release).
     @objc public static let notSupportedOnPlatformCode =
         AWErrorCode.notSupportedOnPlatform.rawValue
+    /// Chaves do userInfo com o domínio e o código do erro do sistema (ex.:
+    /// PassKit) que causou o erro da lib. O reject leva o userInfo ao JS.
+    @objc public static let nativeDomainKey = "nativeErrorDomain"
+    @objc public static let nativeCodeKey = "nativeErrorCode"
 
-    /// NSError cujo código legível vai para o JS como `code` do reject.
-    static func make(_ code: AWErrorCode, _ message: String) -> NSError {
-        NSError(
-            domain: domain,
-            code: -1,
-            userInfo: [
-                NSLocalizedDescriptionKey: message,
-                codeKey: code.rawValue,
-            ]
-        )
+    /// NSError cujo código legível vai para o JS como `code` do reject. Com
+    /// `cause`, o userInfo guarda o domínio e o código do erro do sistema.
+    static func make(_ code: AWErrorCode, _ message: String, cause: Error? = nil) -> NSError {
+        var userInfo: [String: Any] = [
+            NSLocalizedDescriptionKey: message,
+            codeKey: code.rawValue,
+        ]
+        if let cause = cause as NSError? {
+            userInfo[nativeDomainKey] = cause.domain
+            userInfo[nativeCodeKey] = cause.code
+        }
+        return NSError(domain: domain, code: -1, userInfo: userInfo)
     }
 
     /// `startInAppProvisioning` com outro fluxo em andamento.
@@ -346,6 +352,9 @@ enum AWMessage {
     var pass: AWPaymentPass?
     var errorCode: AWErrorCode?
     var errorMessage: String?
+    /// Domínio e código do erro do PassKit que encerrou o fluxo, quando houve.
+    var nativeErrorDomain: String?
+    var nativeErrorCode: Int?
 
     init(requestId: String, status: AWStatus) {
         self.requestId = requestId
@@ -366,6 +375,12 @@ enum AWMessage {
         }
         if let errorMessage {
             dictionary["errorMessage"] = errorMessage
+        }
+        if let nativeErrorDomain {
+            dictionary["nativeErrorDomain"] = nativeErrorDomain
+        }
+        if let nativeErrorCode {
+            dictionary["nativeErrorCode"] = nativeErrorCode
         }
         return dictionary
     }

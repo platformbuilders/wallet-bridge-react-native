@@ -237,6 +237,8 @@ extension RealAppleWalletProvider: PKAddPaymentPassViewControllerDelegate {
             )
             event.errorCode = cancelCode ?? .unknown
             event.errorMessage = nsError.localizedDescription
+            event.nativeErrorDomain = nsError.domain
+            event.nativeErrorCode = nsError.code
             emit(event)
             return
         }

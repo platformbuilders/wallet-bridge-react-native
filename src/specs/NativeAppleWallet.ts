@@ -32,6 +32,8 @@ export type AppleProvisioningResultEvent = {
   pass?: Object;
   errorCode?: string;
   errorMessage?: string;
+  nativeErrorDomain?: string;
+  nativeErrorCode?: number;
 };
 
 export type AppleWalletConstants = {
